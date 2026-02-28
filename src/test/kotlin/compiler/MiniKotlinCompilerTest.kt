@@ -43,9 +43,8 @@ class MiniKotlinCompilerTest {
         return null
     }
 
-    @Test
-    fun `compile example_mini outputs 120 and 15`() {
-        val examplePath = Paths.get("samples/example.mini")
+    fun compile_and_run(path : String) : String {
+        val examplePath = Paths.get(path)
         val program = parseFile(examplePath)
 
         val compiler = MiniKotlinCompiler()
@@ -62,7 +61,17 @@ class MiniKotlinCompilerTest {
         assertIs<ExecutionResult.Success>(executionResult)
 
         val output = executionResult.stdout
-        assertTrue(output.contains("120"), "Expected output to contain factorial result 120, but got: $output")
-        assertTrue(output.contains("15"), "Expected output to contain arithmetic result 15, but got: $output")
+        return output
+    }
+
+    fun assertContains(msg : String, a : String) : Unit {
+        assertTrue(msg.contains(a), "Expected output to contain $a, but got: $msg")
+    }
+
+    @Test
+    fun `compile example_mini outputs 120 and 15`() {
+        val output = compile_and_run("samples/example.mini");
+        assertContains(output, "120");
+        assertContains(output, "15");
     }
 }
