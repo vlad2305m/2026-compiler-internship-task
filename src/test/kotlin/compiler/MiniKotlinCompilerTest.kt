@@ -74,4 +74,17 @@ class MiniKotlinCompilerTest {
         assertContains(output, "120");
         assertContains(output, "15");
     }
+
+    @Test
+    fun `compile java_clean`() {
+        val javaCompiler = JavaRuntimeCompiler()
+        val stdlibPath = resolveStdlibPath()
+        val (compilationResult, executionResult) = javaCompiler.compileAndExecute(Paths.get("build/MiniProgram.java"), stdlibPath)
+        println(compilationResult.toString())
+        assertIs<CompilationResult.Success>(compilationResult)
+        assertIs<ExecutionResult.Success>(executionResult)
+
+        val output = executionResult.stdout
+        println(output);
+    }
 }
