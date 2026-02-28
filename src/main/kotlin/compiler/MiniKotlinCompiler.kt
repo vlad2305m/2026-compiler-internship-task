@@ -16,8 +16,8 @@ import java.io.File
 // String +
 
 /*
- * Every expression is a Thenable.
- * Overloads are not allowed because everything is an object.
+ * Every block is a Thenable.
+ * All variables are boxed (for mutability).
  */
 class MiniKotlinCompiler : MiniKotlinBaseVisitor<String>() {
 
@@ -51,6 +51,7 @@ public class $$className {
     public static void gt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>b); }
     public static void le$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<=b); }
     public static void ge$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>=b); }
+    public static class Box$<T> { public T v; public Box$(T v) { this.v = v;} }
     
     $$prog
 }
@@ -83,10 +84,8 @@ public class $$className {
                 }
 
                 val c = node.getChild(i);
-                val childResult: String? = c.accept<String?>(this);
-                if (childResult == null)
-                    assert(false); // Assert there is a custom visitor.
-                result = result + childResult!!;
+                val childResult: String = c.accept(this);
+                result = result + childResult;
             }
             return result;
         }
@@ -95,12 +94,26 @@ public class $$className {
             // FUN IDENTIFIER LPAREN parameterList? RPAREN COLON type block
             val type : String = ctx.type().accept(this);
             val name : String = ctx.IDENTIFIER().text;
-            var plist_text : String = ctx.parameterList()?.accept(this) ?: "";
-            var ci = cn++; // This is required to allow functions ending without a return statement
+            var boxes : String = "";
+            var plist_text : String = "";
+            if (ctx.parameterList() != null) {
+                val plist : ParameterListContext = ctx.parameterList();
+                // parameter (COMMA parameter)*
+                val num_params = plist.childCount;
+                for (i in 0..num_params step 2) {
+                    val pi = pn++;
+                    val param : ParameterContext = plist.getChild(i) as ParameterContext;
+                    val pname : String = param.IDENTIFIER().text;
+                    val ptype : String = param.type().accept(this);
+                    // IDENTIFIER COLON type
+                    plist_text += $$"$$ptype p$$$pi, ";
+                    boxes += $$"Box$<$$ptype> $$pname = new Box$(p$$$pi); ";
+                }
+            }
+            val ci = cn++; // This is required to allow functions ending without a return statement
             var block : String = ctx.block().accept(this);
-            block = $$"{then$((c$$$ci) -> $$block, c$);}"
-            if (name == "main") return "\n/*b FD*/"+$$"public static void main(String[] args$)\n"+block+"/*e FD*/";
-            if (!plist_text.isBlank()) plist_text += ", ";
+            block = $$"{\n    $${boxes}then$((c$$$ci) -> $$block, c$);}";
+            if (name == "main") return "\n/*b FD*/"+$$"public static void main(String[] args$)"+block+"/*e FD*/";
             return "\n/*b FD*/"+$$"public static void $$name($${plist_text}Continuation<$$type> c$) "+block+"/*e FD*/\n";
         }
 
@@ -182,7 +195,14 @@ public class $$className {
             val expr : String = parseExprToThenable(ctx.expression());
             val pi = pn++;
             hell_rings++;
-            return "/*b VD*/"+$$"then$($$expr, ($$type p$$$pi) -> { \n$$type $$name = p$$$pi;"+"/*e VD*/\n";
+            return "/*b VD*/"+$$"then$($$expr, ($$type p$$$pi) -> { \nBox$<$$type> $$name = new Box$(p$$$pi);"+"/*e VD*/\n";
+        }
+        override fun visitVariableAssignment(ctx: VariableAssignmentContext): String {
+            // IDENTIFIER ASSIGN expression
+            val name : String = ctx.IDENTIFIER().text;
+            val expr : String = ctx.expression().accept(this);
+            val v1 = vn-1;
+            return "/*b VA*/"+$$"$$expr \n$$name.v = v$$$v1;"+"/*e VA*/\n";
         }
 
         override fun visitBlock(ctx: BlockContext): String {
@@ -217,7 +237,6 @@ public class $$className {
         override fun visitProgram(ctx: ProgramContext): String { return "/*b Program*/"+visitChildren(ctx)+"/*e Program*/\n"; }
         override fun visitParameterList(ctx: ParameterListContext): String { return "/*b ParameterList*/"+visitChildren(ctx)+"/*e ParameterList*/"; }
         // TODO
-        override fun visitVariableAssignment(ctx: VariableAssignmentContext): String { return "/*b VariableAssignment*/"+visitChildren(ctx)+"/*e VariableAssignment*/"; }
         override fun visitWhileStatement(ctx: WhileStatementContext): String { return "/*b WhileStatement*/"+visitChildren(ctx)+"/*e WhileStatement*/"; }
 
 
@@ -327,7 +346,7 @@ public class $$className {
         override fun visitIdentifierExpr(ctx: IdentifierExprContext): String {
             val vi = vn++;
             hell_rings++;
-            return "/*b IdentifierExpr*/"+$$"lit$($${ctx.IDENTIFIER().symbol.text}, (v$$$vi) -> {"+"/*e IdentifierExpr*/";
+            return "/*b IdentifierExpr*/"+$$"lit$($${ctx.IDENTIFIER().symbol.text}.v, (v$$$vi) -> {"+"/*e IdentifierExpr*/";
         }
 
         override fun visitArgumentList(ctx: ArgumentListContext): String { return "/*b ArgumentList*/"+visitChildren(ctx)+"/*e ArgumentList*/"; }

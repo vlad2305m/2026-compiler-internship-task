@@ -87,4 +87,11 @@ class MiniKotlinCompilerTest {
         val output = executionResult.stdout
         println(output);
     }
+
+    @Test
+    fun `compile example_mini2 outputs 120 and 15`() {
+        val output = compile_and_run("samples/example2.mini");
+        assertContains(output, "120");
+        assertContains(output, "15");
+    }
 }
