@@ -33,38 +33,24 @@ public class $$className {
     public static interface Thenable$<T> { void accept(Continuation<T> c); } // simplifies a lot of things
     public static <T> void return$(Thenable$<T> expr, Continuation<T> c) { expr.accept(c); }
     public static <T> void then$(Thenable$<T> expr, Continuation<T> c) { expr.accept(c); }
-    public static <T> void literal$(T val, Continuation<T> c) { c.accept(val); }
+    public static <T> void lit$(T val, Continuation<T> c) { c.accept(val); } // packs expression into a variable
     public static void if$(Thenable$<Boolean> expr, Thenable$<Void> then, Thenable$<Void> else_, Continuation<Void> c) {
         then$(expr, (cond) -> {if (cond) then.accept(c); else else_.accept(c);});
     }
     public static void println(Object a, Continuation<Void> c) { Prelude.println(a, c); } // TODO just import
     
     // TODO mul div mod
-    public static void mul$(Thenable$<Integer> expr1, Thenable$<Integer> expr2, Continuation<Integer> c) {
-        then$(expr1, (a) -> then$(expr2, (b) -> c.accept(a*b)));
-    }
     // TODO add sub String
-    public static void add$(Thenable$<Integer> expr1, Thenable$<Integer> expr2, Continuation<Integer> c) {
-        then$(expr1, (a) -> then$(expr2, (b) -> c.accept(a+b)));
-    }
-    public static void sub$(Thenable$<Integer> expr1, Thenable$<Integer> expr2, Continuation<Integer> c) {
-        then$(expr1, (a) -> then$(expr2, (b) -> c.accept(a-b)));
-    }
     // TODO LT | GT | LE | GE String
-    public static void lt$(Thenable$<Integer> expr1, Thenable$<Integer> expr2, Continuation<Boolean> c) {
-        then$(expr1, (a) -> then$(expr2, (b) -> c.accept(a<b)));
-    }
-    public static void gt$(Thenable$<Integer> expr1, Thenable$<Integer> expr2, Continuation<Boolean> c) {
-        then$(expr1, (a) -> then$(expr2, (b) -> c.accept(a>b)));
-    }
-    public static void le$(Thenable$<Integer> expr1, Thenable$<Integer> expr2, Continuation<Boolean> c) {
-        then$(expr1, (a) -> then$(expr2, (b) -> c.accept(a<=b)));
-    }
-    public static void ge$(Thenable$<Integer> expr1, Thenable$<Integer> expr2, Continuation<Boolean> c) {
-        then$(expr1, (a) -> then$(expr2, (b) -> c.accept(a>=b)));
-    }
     // TODO eq neq
     // TODO and or
+    public static void mul$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a*b); }
+    public static void add$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a+b); }
+    public static void sub$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a-b); }
+    public static void lt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<b); }
+    public static void gt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>b); }
+    public static void le$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<=b); }
+    public static void ge$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>=b); }
     
     $$prog
 }
@@ -76,9 +62,11 @@ public class $$className {
     }
 
     class MiniKotlinStrVisitor : MiniKotlinBaseVisitor<String>() {
-        // continuation and parameter counters
+        // continuation, value and parameter counters
         private var cn : Int = 1;
+        private var vn : Int = 1;
         private var pn : Int = 1;
+        private var hell_rings = 0;
 
 
         override fun aggregateResult(aggregate: String?, nextResult: String): String {
@@ -98,7 +86,7 @@ public class $$className {
                 val childResult: String? = c.accept<String?>(this);
                 if (childResult == null)
                     assert(false); // Assert there is a custom visitor.
-                result = result +" "+ childResult!!;
+                result = result + childResult!!;
             }
             return result;
         }
@@ -113,28 +101,37 @@ public class $$className {
             block = $$"{then$((c$$$ci) -> $$block, c$);}"
             if (name == "main") return "\n/*b FD*/"+$$"public static void main(String[] args$)\n"+block+"/*e FD*/";
             if (!plist_text.isBlank()) plist_text += ", ";
-            return "\n/*b FD*/"+$$"public static void $$name($${plist_text}Continuation<$$type> c$)\n"+block+"/*e FD*/\n";
+            return "\n/*b FD*/"+$$"public static void $$name($${plist_text}Continuation<$$type> c$) "+block+"/*e FD*/\n";
+        }
+
+        fun parseExprToThenable(ctx: ExpressionContext): String {
+            // close all ;}) and wrap it up in a (c) -> {...}
+            val outer_rings = hell_rings;
+            hell_rings = 0;
+            val expr = ctx.accept(this);
+            val vi = vn-1;
+            val closing : String = ";})".repeat(hell_rings);
+            hell_rings = outer_rings;
+            val ci = cn++;
+            return $$"(c$$$ci) -> $$expr c$$$ci.accept(v$$$vi)$$closing";
         }
 
         override fun visitFunctionCallExpr(ctx: FunctionCallExprContext): String {
             // IDENTIFIER LPAREN argumentList RPAREN
-            //var thennable : String = "(c$1) -> then$(expr1, (p$1) -> FNAME(p$1, c$1))"
+            //var ans : String = "exprs...{ FNAME(v$1, ..., (v$i) -> {"
             val args = ctx.argumentList();
-            val nargs : Int = args.childCount; // TODO test
+            val nargs : Int = args.childCount; // TODO test multiarg
             val name : String = ctx.IDENTIFIER().text;
-            val ci = cn++;
-            var pn2 = pn;
-            var thennable : String = $$"(c$$$ci) -> ";
+            var plist : String = "";
+            var ans : String = "";
             for (i in 0..<nargs step 2 ) {
-                thennable += $$"then$(";
-                thennable += args.getChild(i).accept(this);
-                thennable += $$", (p$$${pn++}) -> ";
+                ans += args.getChild(i).accept(this);
+                val v_exp = vn-1;
+                plist += $$"v$$${v_exp}, ";
             }
-            thennable += "$name(";
-            for (i in 0..<nargs step 2 ) thennable += $$"p$$${pn2++}, ";
-            thennable += $$"c$$$ci)";
-            for (i in 0..<nargs step 2 ) thennable += ")";
-            return "/*b FC*/"+thennable+"/*e FC*/";
+            val vi = vn++;
+            hell_rings++;
+            return "/*b FC*/"+$$"$$ans $$name($$plist(v$$$vi) -> {"+"/*e FC*/";
         }
 
         override fun visitType(ctx: TypeContext): String {
@@ -156,15 +153,13 @@ public class $$className {
         }
 
         override fun visitStatement(ctx: StatementContext): String {
-            // Statements are chained via then$(statement, (c$2) -> next_statement)
-            // Note: c$2 implicitly voided.
-            if (ctx.expression() == null) return visitChildren(ctx); // Special treatment in overrides
-            val thenable : String = visitChildren(ctx);
-            return "/*b Statement*/"+$$"then$($$thenable, (c$$${cn++}) -> {"+"/*e Statement*/"+"\n";
+            var ans = visitChildren(ctx);
+            if (ctx.expression() != null) ans +="\n";
+            return ans; // Special treatment in overrides
         }
         override fun visitIfStatement(ctx: IfStatementContext): String {
             // IF LPAREN expression RPAREN block (ELSE block)?
-            val condition : String = ctx.expression().accept(this);
+            val condition : String = parseExprToThenable(ctx.expression());
             val then_ci = cn++;
             val then_b : String = ctx.block(0).accept(this);
             val then : String = $$"(c$$$then_ci) -> $$then_b";
@@ -174,6 +169,7 @@ public class $$className {
                 val else_b: String = ctx.block(1).accept(this);
                 else_ = $$"(c$$$else_ci) -> $$else_b";
             }
+            hell_rings++;
             val statement : String = $$"if$($$condition, $$then, $$else_, (c$$${cn++}) -> {";
             return "/*b If*/"+statement+"/*e If*/";
         }
@@ -183,32 +179,34 @@ public class $$className {
             // then$(expression, (c$2) -> { Int vname = c$2;
             val type : String = ctx.type().accept(this);
             val name : String = ctx.IDENTIFIER().text;
-            val expr : String = ctx.expression().accept(this);
+            val expr : String = parseExprToThenable(ctx.expression());
             val pi = pn++;
-            return "/*b VD*/"+$$"then$($$expr, (p$$$pi) -> { $$type $$name = p$$$pi;"+"/*e VD*/";
+            hell_rings++;
+            return "/*b VD*/"+$$"then$($$expr, ($$type p$$$pi) -> { \n$$type $$name = p$$$pi;"+"/*e VD*/\n";
         }
 
         override fun visitBlock(ctx: BlockContext): String {
             // LBRACE statement* RBRACE
-            assert(ctx.RBRACE() != null); // No double visit.
-            var n_statements = ctx.childCount - 2;
-            ctx.removeLastChild(); // Remove the brace.
+            val n_statements = ctx.childCount - 2;
+            val outer_rings = hell_rings;
+            hell_rings = 0;
             val has_return = (ctx.getChild(n_statements) as StatementContext).returnStatement() != null;
             val ci_block = cn-1; // callback of continuation after this block is the last used callback.
-            var then_chain : String = visitChildren(ctx);
+            var then_chain : String = "";
+            for (i in 1..n_statements) then_chain += ctx.getChild(i).accept(this);
             if (!has_return) then_chain += $$"c$$$ci_block.accept(null)";
-            else n_statements--;
-            for (i in 1..n_statements) then_chain += ";})";
-            then_chain += ";\n}"
-            then_chain.prependIndent(" ");
-            return "\n/*b Block*/"+then_chain+"/*e Block*/";
+            then_chain += ";})".repeat(hell_rings);
+            then_chain += ";";
+            then_chain = then_chain.prependIndent("  ");
+            hell_rings = outer_rings;
+            return "\n/*b Block*/"+"{\n$then_chain\n}"+"/*e Block*/";
         }
         override fun visitReturnStatement(ctx: ReturnStatementContext): String {
             // RETURN expression?
-            var thennable = "passthrough$";
+            var thenable = "passthrough$";
             if (ctx.expression() != null)
-                thennable = ctx.expression().accept(this);
-            return "/*b Return*/"+$$"return$($$thennable, c$)"+"/*e Return*/";
+                thenable = parseExprToThenable(ctx.expression());
+            return "/*b Return*/"+$$"return$($$thenable, c$)"+"/*e Return*/";
         }
 
         override fun visitPrimaryExpr(ctx: PrimaryExprContext): String {
@@ -227,32 +225,40 @@ public class $$className {
         override fun visitMulDivExpr(ctx: MulDivExprContext): String {
             // expression (MULT | DIV | MOD) expression
             val expr1 : String = ctx.expression(0).accept(this);
+            val v1 = vn-1;
             val expr2 : String = ctx.expression(1).accept(this);
+            val v2 = vn-1;
             val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
                 MiniKotlinLexer.MULT -> "mul$";
                 MiniKotlinLexer.DIV -> "div$";
                 MiniKotlinLexer.MOD -> "mod$";
                 else -> assert(false).toString();
             }
-            val ci = cn++;
-            return "/*b MulDivExpr*/"+$$"(c$$$ci) -> $$op($$expr1, $$expr2, c$$$ci)"+"/*e MulDivExpr*/";
+            val vi = vn++;
+            hell_rings++;
+            return "/*b MulDivExpr*/"+$$"$$expr1 $$expr2 $$op(v$$$v1, v$$$v2, (v$$$vi) -> {"+"/*e MulDivExpr*/";
         }
         override fun visitEqualityExpr(ctx: EqualityExprContext): String {
             // expression (EQ | NEQ) expression
             val expr1 : String = ctx.expression(0).accept(this);
+            val v1 = vn-1;
             val expr2 : String = ctx.expression(1).accept(this);
+            val v2 = vn-1;
             val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
                 MiniKotlinLexer.EQ -> "eq$";
                 MiniKotlinLexer.NEQ -> "neq$";
                 else -> assert(false).toString();
             }
-            val ci = cn++;
-            return "/*b EqualityExpr*/"+$$"(c$$$ci) -> $$op($$expr1, $$expr2, c$$$ci)"+"/*e EqualityExpr*/";
+            val vi = vn++;
+            hell_rings++;
+            return "/*b EqualityExpr*/"+$$"$$expr1 $$expr2 $$op(v$$$v1, v$$$v2, (v$$$vi) -> {"+"/*e EqualityExpr*/";
         }
         override fun visitComparisonExpr(ctx: ComparisonExprContext): String {
             // expression (LT | GT | LE | GE) expression
             val expr1 : String = ctx.expression(0).accept(this);
+            val v1 = vn-1;
             val expr2 : String = ctx.expression(1).accept(this);
+            val v2 = vn-1;
             val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
                 MiniKotlinLexer.LT -> "lt$";
                 MiniKotlinLexer.GT -> "gt$";
@@ -260,20 +266,24 @@ public class $$className {
                 MiniKotlinLexer.GE -> "ge$";
                 else -> assert(false).toString();
             }
-            val ci = cn++;
-            return "/*b ComparisonExpr*/"+$$"(c$$$ci) -> $$op($$expr1, $$expr2, c$$$ci)"+"/*e ComparisonExpr*/";
+            val vi = vn++;
+            hell_rings++;
+            return "/*b ComparisonExpr*/"+$$"$$expr1 $$expr2 $$op(v$$$v1, v$$$v2, (v$$$vi) -> {"+"/*e ComparisonExpr*/";
         }
         override fun visitAddSubExpr(ctx: AddSubExprContext): String {
             // expression (PLUS | MINUS) expression
             val expr1 : String = ctx.expression(0).accept(this);
+            val v1 = vn-1;
             val expr2 : String = ctx.expression(1).accept(this);
+            val v2 = vn-1;
             val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
                 MiniKotlinLexer.PLUS -> "add$";
                 MiniKotlinLexer.MINUS -> "sub$";
                 else -> assert(false).toString();
             }
-            val ci = cn++;
-            return "/*b AddSubExpr*/"+$$"(c$$$ci) -> $$op($$expr1, $$expr2, c$$$ci)"+"/*e AddSubExpr*/";
+            val vi = vn++;
+            hell_rings++;
+            return "/*b AddSubExpr*/"+$$"$$expr1 $$expr2 $$op(v$$$v1, v$$$v2, (v$$$vi) -> {"+"/*e AddSubExpr*/";
         }
         override fun visitOrExpr(ctx: OrExprContext): String {
             // expression OR expression
@@ -304,8 +314,9 @@ public class $$className {
             return "/*b*/"+node.text+"/*e*/";
         }
         override fun visitIntLiteral(ctx: IntLiteralContext): String {
-            val ci = cn++;
-            return "/*b Int*/"+$$"(c$$$ci) -> c$$$ci.accept($${ctx.INTEGER_LITERAL().symbol.text})"+"/*e Int*/";
+            val vi = vn++;
+            hell_rings++;
+            return "/*b Int*/"+$$"lit$($${ctx.INTEGER_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e Int*/";
         }
         override fun visitStringLiteral(ctx: StringLiteralContext): String {
             return "/*b String*/"+ctx.STRING_LITERAL().symbol.text+"/*e String*/"; // TODO
@@ -314,8 +325,9 @@ public class $$className {
             return "/*b Bool*/"+ctx.BOOLEAN_LITERAL().symbol.text+"/*e Bool*/"; // TODO
         }
         override fun visitIdentifierExpr(ctx: IdentifierExprContext): String {
-            val ci = cn++;
-            return "/*b IdentifierExpr*/"+$$"(c$$$ci) -> c$$$ci.accept($${ctx.IDENTIFIER().symbol.text})"+"/*e IdentifierExpr*/";
+            val vi = vn++;
+            hell_rings++;
+            return "/*b IdentifierExpr*/"+$$"lit$($${ctx.IDENTIFIER().symbol.text}, (v$$$vi) -> {"+"/*e IdentifierExpr*/";
         }
 
         override fun visitArgumentList(ctx: ArgumentListContext): String { return "/*b ArgumentList*/"+visitChildren(ctx)+"/*e ArgumentList*/"; }
