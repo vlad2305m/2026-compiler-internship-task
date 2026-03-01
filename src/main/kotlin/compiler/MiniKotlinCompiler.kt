@@ -8,6 +8,7 @@ import java.io.File
 
 //TODO
 // Add tests
+// while via trampolining (is this even allowed in CPS?)
 // Optimize code:
 //  use Java expressions where no function call needed
 //  inline literals
@@ -34,7 +35,8 @@ public class $$className {
     private static final Continuation<Void> c$ = plug$; // For main()
     public static final Thenable$<Void> passthrough$ = (c) -> c.accept(null);
     public static interface Thenable$<T> { void accept(Continuation<T> c); } // simplifies a lot of things
-    public static <T> void return$(Thenable$<T> expr, Continuation<T> c) { expr.accept(c); }
+    // Java doesn't allow unreachable statements but Kotlin does.
+    public static <T> void return$(Thenable$<T> expr, Continuation<T> c, Continuation<T> after) { expr.accept(c); }
     public static <T> void then$(Thenable$<T> expr, Continuation<T> c) { expr.accept(c); }
     public static <T> void lit$(T val, Continuation<T> c) { c.accept(val); } // packs expression into a variable
     public static void if$(Thenable$<Boolean> expr, Thenable$<Void> then, Thenable$<Void> else_, Continuation<Void> c) {
@@ -45,30 +47,30 @@ public class $$className {
     }
     public static void println(Object a, Continuation<Void> c) { Prelude.println(a, c); } // TODO just import
     
-    public static void mul$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a*b); }
-    public static void div$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a/b); }
-    public static void mod$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a%b); }
-    public static void add$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a+b); }
-    public static void sub$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a-b); }
+    public static void mul$(int a, int b, Continuation<Integer> c) { c.accept(a*b); }
+    public static void div$(int a, int b, Continuation<Integer> c) { c.accept(a/b); }
+    public static void mod$(int a, int b, Continuation<Integer> c) { c.accept(a%b); }
+    public static void add$(int a, int b, Continuation<Integer> c) { c.accept(a+b); }
+    public static void sub$(int a, int b, Continuation<Integer> c) { c.accept(a-b); }
     public static void add$(String a, Void b, Continuation<String> c) { c.accept(a+"kotlin.Unit"); }
     public static <T> void add$(String a, T b, Continuation<String> c) { c.accept(a+b); }
-    public static void lt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<b); }
-    public static void gt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>b); }
-    public static void le$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<=b); }
-    public static void ge$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>=b); }
+    public static void lt$(int a, int b, Continuation<Boolean> c) { c.accept(a<b); }
+    public static void gt$(int a, int b, Continuation<Boolean> c) { c.accept(a>b); }
+    public static void le$(int a, int b, Continuation<Boolean> c) { c.accept(a<=b); }
+    public static void ge$(int a, int b, Continuation<Boolean> c) { c.accept(a>=b); }
     public static void lt$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) < 0); }
     public static void gt$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) > 0); }
     public static void le$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) <= 0); }
     public static void ge$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) >= 0); }
-    public static void eq$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a==b); }
-    public static void neq$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a!=b); }
-    public static void eq$(Boolean a, Boolean b, Continuation<Boolean> c) { c.accept(a==b); }
-    public static void neq$(Boolean a, Boolean b, Continuation<Boolean> c) { c.accept(a!=b); }
+    public static void eq$(int a, int b, Continuation<Boolean> c) { c.accept(a==b); }
+    public static void neq$(int a, int b, Continuation<Boolean> c) { c.accept(a!=b); }
+    public static void eq$(boolean a, boolean b, Continuation<Boolean> c) { c.accept(a==b); }
+    public static void neq$(boolean a, boolean b, Continuation<Boolean> c) { c.accept(a!=b); }
     public static void eq$(Void a, Void b, Continuation<Boolean> c) { c.accept(true); }
     public static void neq$(Void a, Void b, Continuation<Boolean> c) { c.accept(false); }
     public static void eq$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) == 0); }
     public static void neq$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) != 0); }
-    public static void not$(Boolean a, Continuation<Boolean> c) { c.accept(!a); }
+    public static void not$(boolean a, Continuation<Boolean> c) { c.accept(!a); }
     public static void and$(Thenable$<Boolean> a, Thenable$<Boolean> b, Continuation<Boolean> c) {
         then$(a, (a_val) -> {if (a_val) b.accept(c); else c.accept(false);});
     }
@@ -261,7 +263,8 @@ public class $$className {
             var thenable = "passthrough$";
             if (ctx.expression() != null)
                 thenable = parseExprToThenable(ctx.expression());
-            return "/*b Return*/"+$$"return$($$thenable, c$)"+"/*e Return*/";
+            hell_rings++;
+            return "/*b Return*/"+$$"return$($$thenable, c$, (c$$${cn++}) -> {"+"/*e Return*/";
         }
 
         override fun visitPrimaryExpr(ctx: PrimaryExprContext): String {

@@ -203,4 +203,23 @@ class MiniKotlinCompilerTest {
         assertTrue(!output.contains("404"), "Expected output to not contain 404, but got: $output")
     }
 
+    @Test
+    fun `compile int_equality_large_mini matches kotlin equality semantics`() {
+        val output = compile_and_run("samples/int_equality_large.mini");
+        assertTrue(output.trim() == "1", "Expected Kotlin semantics output '1', but got: $output")
+    }
+
+    @Test
+    fun `compile int_inequality_large_mini matches kotlin inequality semantics`() {
+        val output = compile_and_run("samples/int_inequality_large.mini");
+        assertTrue(output.trim() == "0", "Expected Kotlin semantics output '0', but got: $output")
+    }
+
+    @Test
+    fun `compile return_not_last_in_block_mini does not execute post return code`() {
+        val output = compile_and_run("samples/return_not_last_in_block.mini");
+        assertContains(output, "7")
+        assertTrue(!output.contains("999"), "Expected output to not contain 999, but got: $output")
+    }
+
 }
