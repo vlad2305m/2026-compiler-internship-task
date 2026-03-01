@@ -7,15 +7,22 @@ import org.antlr.v4.runtime.tree.TerminalNode
 import java.io.File
 
 //TODO
-// Translate everything to CPS
 // Add tests
-// String comparison?
-// || culling ?
-// String +
+// Tests string +
+// Tests nested function calls
+// Optimize code:
+//  use Java expressions where no function call needed
+//  inline literals
+
+// Note to JetBrains team: I accidentally made an infinite loop in a Kotlin scratch file and
+// that broke the whole scratch compiler and hogged my CPU until manual `killall java` intervention.
+// (see example3, replace n2 -> n in condition)
 
 /*
+ * As per .g4, functions with no arguments are not allowed
  * Every block is a Thenable.
  * All variables are boxed (for mutability).
+ * This compiler is more permissive than Kotlin in what it allows to run, but all valid Kotlin code runs correctly.
  */
 class MiniKotlinCompiler : MiniKotlinBaseVisitor<String>() {
 
@@ -40,18 +47,36 @@ public class $$className {
     }
     public static void println(Object a, Continuation<Void> c) { Prelude.println(a, c); } // TODO just import
     
-    // TODO mul div mod
-    // TODO add sub String
-    // TODO LT | GT | LE | GE String
-    // TODO eq neq
-    // TODO and or
     public static void mul$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a*b); }
+    public static void div$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a/b); }
+    public static void mod$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a%b); }
     public static void add$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a+b); }
     public static void sub$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a-b); }
+    public static <T> void add$(String a, T b, Continuation<String> c) { c.accept(a+b); } // TODO check
+    public static <T> void add$(T a, String b, Continuation<String> c) { c.accept(a+b); }
     public static void lt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<b); }
     public static void gt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>b); }
     public static void le$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<=b); }
     public static void ge$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>=b); }
+    public static void lt$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) < 0); }
+    public static void gt$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) > 0); }
+    public static void le$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) <= 0); }
+    public static void ge$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) >= 0); }
+    public static void eq$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a==b); }
+    public static void neq$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a!=b); }
+    public static void eq$(Boolean a, Boolean b, Continuation<Boolean> c) { c.accept(a==b); }
+    public static void neq$(Boolean a, Boolean b, Continuation<Boolean> c) { c.accept(a!=b); }
+    public static void eq$(Void a, Void b, Continuation<Boolean> c) { c.accept(true); }
+    public static void neq$(Void a, Void b, Continuation<Boolean> c) { c.accept(false); }
+    public static void eq$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) == 0); }
+    public static void neq$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) != 0); }
+    public static void not$(Boolean a, Continuation<Boolean> c) { c.accept(!a); }
+    public static void and$(Thenable$<Boolean> a, Thenable$<Boolean> b, Continuation<Boolean> c) {
+        then$(a, (a_val) -> {if (a_val) b.accept(c); else c.accept(false);});
+    }
+    public static void or$(Thenable$<Boolean> a, Thenable$<Boolean> b, Continuation<Boolean> c) {
+        then$(a, (a_val) -> {if (!a_val) b.accept(c); else c.accept(true);});
+    }
     public static class Box$<T> { public T v; public Box$(T v) { this.v = v;} }
     
     $$prog
@@ -248,6 +273,7 @@ public class $$className {
 
         override fun visitProgram(ctx: ProgramContext): String { return "/*b Program*/"+visitChildren(ctx)+"/*e Program*/\n"; }
         override fun visitParameterList(ctx: ParameterListContext): String { return "/*b ParameterList*/"+visitChildren(ctx)+"/*e ParameterList*/"; }
+        override fun visitArgumentList(ctx: ArgumentListContext): String { return "/*b ArgumentList*/"+visitChildren(ctx)+"/*e ArgumentList*/"; }
 
 
         // TODO DRY the code
@@ -316,26 +342,33 @@ public class $$className {
         }
         override fun visitOrExpr(ctx: OrExprContext): String {
             // expression OR expression
-            val expr1 : String = ctx.expression(0).accept(this);
-            val expr2 : String = ctx.expression(1).accept(this);
-            val ci = cn++;
-            return "/*b OrExpr*/"+$$"(c$$$ci) -> or$($$expr1, $$expr2, c$$$ci)"+"/*e OrExpr*/";
+            val expr1 : String = parseExprToThenable(ctx.expression(0));
+            val expr2 : String = parseExprToThenable(ctx.expression(1));
+            val vi = vn++;
+            hell_rings++;
+            return "/*b OrExpr*/"+$$"or$($$expr1, $$expr2, (v$$$vi) -> {"+"/*e OrExpr*/";
         }
         override fun visitAndExpr(ctx: AndExprContext): String {
             // expression AND expression
-            val expr1 : String = ctx.expression(0).accept(this);
-            val expr2 : String = ctx.expression(1).accept(this);
-            val ci = cn++;
-            return "/*b AndExpr*/"+$$"(c$$$ci) -> and$($$expr1, $$expr2, c$$$ci)"+"/*e AndExpr*/";
+            val expr1 : String = parseExprToThenable(ctx.expression(0));
+            val expr2 : String = parseExprToThenable(ctx.expression(1));
+            val vi = vn++;
+            hell_rings++;
+            return "/*b AndExpr*/"+$$"and$($$expr1, $$expr2, (v$$$vi) -> {"+"/*e AndExpr*/";
         }
         override fun visitNotExpr(ctx: NotExprContext): String {
             // NOT expression
             val expr : String = ctx.expression().accept(this);
-            val ci = cn++;
-            return "/*b NotExpr*/"+$$"(c$$$ci) -> not$($$expr, c$$$ci)"+"/*e NotExpr*/";
+            val v1 = vn-1;
+            val vi = vn++;
+            hell_rings++;
+            return "/*b NotExpr*/"+$$"$$expr not$(v$$$v1, (v$$$vi) -> {"+"/*e NotExpr*/";
         }
-        // TODO fix
-        override fun visitParenExpr(ctx: ParenExprContext): String { return "/*b ParenExpr*/"+visitChildren(ctx)+"/*e ParenExpr*/"; }
+        override fun visitParenExpr(ctx: ParenExprContext): String {
+            // Everything is RPN-like anyway, so this is an identity
+            // LPAREN expression RPAREN
+            return "/*b ParenExpr*/"+ctx.expression().accept(this)+"/*e ParenExpr*/";
+        }
 
         override fun visitTerminal(node: TerminalNode): String {
             if (node.symbol.type == -1) // EOF
@@ -348,10 +381,14 @@ public class $$className {
             return "/*b Int*/"+$$"lit$($${ctx.INTEGER_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e Int*/";
         }
         override fun visitStringLiteral(ctx: StringLiteralContext): String {
-            return "/*b String*/"+ctx.STRING_LITERAL().symbol.text+"/*e String*/"; // TODO
+            val vi = vn++;
+            hell_rings++;
+            return "/*b String*/"+$$"lit$($${ctx.STRING_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e String*/"; // TODO
         }
         override fun visitBoolLiteral(ctx: BoolLiteralContext): String {
-            return "/*b Bool*/"+ctx.BOOLEAN_LITERAL().symbol.text+"/*e Bool*/"; // TODO
+            val vi = vn++;
+            hell_rings++;
+            return "/*b Bool*/"+$$"lit$($${ctx.BOOLEAN_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e Bool*/"; // TODO
         }
         override fun visitIdentifierExpr(ctx: IdentifierExprContext): String {
             val vi = vn++;
@@ -359,7 +396,6 @@ public class $$className {
             return "/*b IdentifierExpr*/"+$$"lit$($${ctx.IDENTIFIER().symbol.text}.v, (v$$$vi) -> {"+"/*e IdentifierExpr*/";
         }
 
-        override fun visitArgumentList(ctx: ArgumentListContext): String { return "/*b ArgumentList*/"+visitChildren(ctx)+"/*e ArgumentList*/"; }
     }
 
 }

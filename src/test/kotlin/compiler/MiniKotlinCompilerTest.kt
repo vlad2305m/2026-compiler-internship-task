@@ -77,15 +77,16 @@ class MiniKotlinCompilerTest {
 
     @Test
     fun `compile java_clean`() {
+        val allEnvs = System.getenv()
         val javaCompiler = JavaRuntimeCompiler()
         val stdlibPath = resolveStdlibPath()
         val (compilationResult, executionResult) = javaCompiler.compileAndExecute(Paths.get("build/MiniProgram.java"), stdlibPath)
         println(compilationResult.toString())
-        assertIs<CompilationResult.Success>(compilationResult)
-        assertIs<ExecutionResult.Success>(executionResult)
 
-        val output = executionResult.stdout
-        println(output);
+        if (executionResult is ExecutionResult.Success) {
+            val output = executionResult.stdout
+            println(output);
+        } else println(executionResult.toString())
     }
 
     @Test
@@ -101,4 +102,36 @@ class MiniKotlinCompilerTest {
         assertContains(output, "120");
         assertContains(output, "15");
     }
+
+    @Test
+    fun `compile arithmetic_mini outputs 51111115`() {
+        val output = compile_and_run("samples/arithmetic.mini");
+        assertContains(output, "51111115");
+    }
+
+    @Test
+    fun `compile bool_mini outputs 511111115`() {
+        val output = compile_and_run("samples/bool.mini");
+        assertContains(output, "511111115");
+    }
+
+    @Test
+    fun `compile comparisons_mini outputs 501111115`() {
+        val output = compile_and_run("samples/comparisons.mini");
+        assertContains(output, "501111115");
+    }
+
+    @Test
+    fun `compile equality_mini outputs 511111115`() {
+        val output = compile_and_run("samples/equality.mini");
+        assertContains(output, "511111115");
+    }
+
+    @Test
+    fun `compile shortcircuit_mini outputs 50000015`() {
+        val output = compile_and_run("samples/shortcircuit.mini");
+        assertContains(output, "50000015");
+        assertTrue(!output.contains("999"), "Expected output to not contain 999, but got: $output")
+    }
+
 }

@@ -1,0 +1,14 @@
+fun sideEffect(n: Int): Boolean {
+    println(999)
+    return true
+}
+
+fun main(): Unit {
+    var ans: Int = 5
+
+    if (true || sideEffect(1))   { ans = ans + 10 }
+    if (false && sideEffect(1))  { ans = ans + 100 }
+
+    ans = ans +                         50000000
+    println(ans)
+}

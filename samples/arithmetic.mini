@@ -1,0 +1,13 @@
+fun main(): Unit {
+    var ans: Int = 5
+
+    if (1 + 2 * 3 == 7)   { ans = ans + 10 }
+    if ((1 + 2) * 3 == 9) { ans = ans + 100 }
+    if (10 - 3 - 2 == 5)  { ans = ans + 1000 }
+    if (7 / 2 == 3)       { ans = ans + 10000 }
+    if (7 % 2 == 1)       { ans = ans + 100000 }
+    if (10 - 2 * 3 == 4)  { ans = ans + 1000000 }
+
+    ans = ans +                         50000000
+    println(ans)
+}

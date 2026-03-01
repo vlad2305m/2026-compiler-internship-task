@@ -1,0 +1,18 @@
+fun unit(v: Int): Unit { return }
+
+fun main(): Unit {
+    var ans: Int = 5
+    var a: Unit = unit(1)
+    var b: Unit = unit(1)
+
+    if (5 == 5)           { ans = ans + 10 }
+    if (5 != 6)           { ans = ans + 100 }
+    if (true == true)     { ans = ans + 1000 }
+    if (false != true)    { ans = ans + 10000 }
+    if ("abc" == "abc")   { ans = ans + 100000 }
+    if ("abc" != "def")   { ans = ans + 1000000 }
+    if (a == b)           { ans = ans + 10000000 }
+
+    ans = ans +                         500000000
+    println(ans)
+}
