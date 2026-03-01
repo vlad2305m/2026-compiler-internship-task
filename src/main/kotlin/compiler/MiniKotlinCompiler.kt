@@ -8,7 +8,6 @@ import java.io.File
 
 //TODO
 // Add tests
-// Tests string +
 // Tests nested function calls
 // Optimize code:
 //  use Java expressions where no function call needed
@@ -52,8 +51,8 @@ public class $$className {
     public static void mod$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a%b); }
     public static void add$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a+b); }
     public static void sub$(Integer a, Integer b, Continuation<Integer> c) { c.accept(a-b); }
-    public static <T> void add$(String a, T b, Continuation<String> c) { c.accept(a+b); } // TODO check
-    public static <T> void add$(T a, String b, Continuation<String> c) { c.accept(a+b); }
+    public static void add$(String a, Void b, Continuation<String> c) { c.accept(a+"kotlin.Unit"); }
+    public static <T> void add$(String a, T b, Continuation<String> c) { c.accept(a+b); }
     public static void lt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<b); }
     public static void gt$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a>b); }
     public static void le$(Integer a, Integer b, Continuation<Boolean> c) { c.accept(a<=b); }

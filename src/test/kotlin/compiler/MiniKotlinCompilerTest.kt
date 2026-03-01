@@ -134,4 +134,10 @@ class MiniKotlinCompilerTest {
         assertTrue(!output.contains("999"), "Expected output to not contain 999, but got: $output")
     }
 
+    @Test
+    fun `compile string_add_mini outputs string`() {
+        val output = compile_and_run("samples/string_add.mini");
+        assertContains(output, "kotlin.Unit 1 true ab kotlin.Unit 1 true ab");
+    }
+
 }

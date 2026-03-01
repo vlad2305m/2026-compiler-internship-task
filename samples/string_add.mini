@@ -1,14 +1,14 @@
-fun sideEffect(): Boolean {
-    println(999)
-    return true
-}
+fun unit(n: Int): Unit { return }
 
 fun main(): Unit {
-    var ans: Int = 5
+    var ans: String = ""
 
-    if (true || sideEffect())   { ans = ans + 10 }
-    if (false && sideEffect())  { ans = ans + 100 }
+    ans = ans + unit(1) + " "
+    ans = ans + 1 + " "
+    ans = ans + true + " "
+    ans = ans + "ab" + " "
 
-    ans = ans +                         50000000
+    ans = ans + ans
+
     println(ans)
 }
