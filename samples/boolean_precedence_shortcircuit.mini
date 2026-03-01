@@ -1,0 +1,15 @@
+fun t(n: Int): Boolean {
+    println(n)
+    return true
+}
+
+fun f(n: Int): Boolean {
+    println(n)
+    return false
+}
+
+fun main(): Unit {
+    if (f(1) && t(2) || t(3) && f(4) || t(5)) {
+        println(9)
+    }
+}

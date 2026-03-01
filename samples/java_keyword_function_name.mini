@@ -1,0 +1,7 @@
+fun record(n: Int): Int {
+    return n
+}
+
+fun main(): Unit {
+    println(record(1))
+}

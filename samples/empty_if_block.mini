@@ -1,0 +1,6 @@
+fun main(): Unit {
+    var x: Int = 1
+    if (x == 1) {
+    }
+    println(42)
+}

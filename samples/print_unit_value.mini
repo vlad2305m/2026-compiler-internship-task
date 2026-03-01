@@ -1,0 +1,7 @@
+fun unit(n: Int): Unit {
+    return
+}
+
+fun main(): Unit {
+    println(unit(1))
+}

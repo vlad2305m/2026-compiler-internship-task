@@ -4,8 +4,13 @@ import MiniKotlinLexer
 import MiniKotlinParser
 import org.antlr.v4.runtime.CharStreams
 import org.antlr.v4.runtime.CommonTokenStream
+import org.jetbrains.kotlin.cli.common.ExitCode
+import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -63,6 +68,59 @@ class MiniKotlinCompilerTest {
         val output = executionResult.stdout
         return output
     }
+
+    fun compile_and_run_kotlinc(path: String): String {
+        val source = Files.readString(Paths.get(path))
+        val sourceFile = tempDir.resolve("ReferenceProgram.kt")
+        Files.writeString(sourceFile, source)
+
+        val outDir = tempDir.resolve("reference-classes")
+        Files.createDirectories(outDir)
+
+        val kotlinStdlibPath = Paths.get(kotlin.Unit::class.java.protectionDomain.codeSource.location.toURI()).toString()
+
+        val compilerOutput = ByteArrayOutputStream()
+        val exit = K2JVMCompiler().exec(
+            PrintStream(compilerOutput),
+            sourceFile.toString(),
+            "-no-stdlib",
+            "-no-reflect",
+            "-classpath", kotlinStdlibPath,
+            "-d", outDir.toString(),
+        )
+        assertTrue(
+            exit == ExitCode.OK,
+            "kotlinc compilation failed for $path with $exit:\n${compilerOutput}",
+        )
+
+        val classLoader = URLClassLoader(arrayOf(outDir.toUri().toURL()), this.javaClass.classLoader)
+        val cls = classLoader.loadClass("ReferenceProgramKt")
+
+        val oldOut = System.out
+        val oldErr = System.err
+        val outCapture = ByteArrayOutputStream()
+        val errCapture = ByteArrayOutputStream()
+
+        return try {
+            System.setOut(PrintStream(outCapture))
+            System.setErr(PrintStream(errCapture))
+
+            try {
+                val mainWithArgs = cls.getMethod("main", Array<String>::class.java)
+                mainWithArgs.invoke(null, emptyArray<String>())
+            } catch (_: NoSuchMethodException) {
+                val mainNoArgs = cls.getMethod("main")
+                mainNoArgs.invoke(null)
+            }
+
+            outCapture.toString()
+        } finally {
+            System.setOut(oldOut)
+            System.setErr(oldErr)
+        }
+    }
+
+    private fun normalizeOutput(text: String): String = text.replace("\r\n", "\n").trimEnd()
 
     fun assertContains(msg : String, a : String) : Unit {
         assertTrue(msg.contains(a), "Expected output to contain $a, but got: $msg")
@@ -238,6 +296,111 @@ class MiniKotlinCompilerTest {
     fun `compile shadowing_nested_block_mini matches kotlin shadowing behavior`() {
         val output = compile_and_run("samples/shadowing_nested_block.mini");
         assertInOrder(output, "2", "1")
+    }
+
+    @Test
+    fun `compile overloaded_main_mini matches kotlin function overload behavior`() {
+        val output = compile_and_run("samples/overloaded_main.mini");
+        assertTrue(output.trim() == "2", "Expected Kotlin semantics output '2', but got: $output")
+    }
+
+    @Test
+    fun `compile conditional_return_flow_mini matches kotlin control flow`() {
+        val output = compile_and_run("samples/conditional_return_flow.mini");
+        assertInOrder(output, "1", "9", "2")
+        val occurrencesOf9 = output.split("9").size - 1
+        assertTrue(occurrencesOf9 == 1, "Expected exactly one '9' print, but got: $output")
+    }
+
+    @Test
+    fun `compile return_inside_while_mini matches kotlin loop return semantics`() {
+        val output = compile_and_run("samples/return_inside_while.mini");
+        assertInOrder(output, "3", "99")
+    }
+
+    @Test
+    fun `compile java_keyword_identifier_mini matches kotlin identifier semantics`() {
+        val output = compile_and_run("samples/java_keyword_identifier.mini");
+        assertTrue(output.trim() == "1", "Expected Kotlin semantics output '1', but got: $output")
+    }
+
+    @Test
+    fun `compile java_keyword_function_name_mini matches kotlin identifier semantics`() {
+        val output = compile_and_run("samples/java_keyword_function_name.mini");
+        assertTrue(output.trim() == "1", "Expected Kotlin semantics output '1', but got: $output")
+    }
+
+    @Test
+    fun `compile shadowing_parameter_block_mini matches kotlin shadowing behavior`() {
+        val output = compile_and_run("samples/shadowing_parameter_block.mini");
+        assertInOrder(output, "2", "1")
+    }
+
+    @Test
+    fun `compile boolean_precedence_shortcircuit_mini matches kotlin semantics`() {
+        val output = compile_and_run("samples/boolean_precedence_shortcircuit.mini");
+        assertInOrder(output, "1", "3", "4", "5", "9")
+        assertTrue(!output.contains("2"), "Expected output to not contain 2, but got: $output")
+    }
+
+    @Test
+    fun `compile comment_like_string_literal_mini preserves string content`() {
+        val output = compile_and_run("samples/comment_like_string_literal.mini");
+        assertTrue(output.trim() == "/*abc*/", "Expected Kotlin semantics output '/*abc*/', but got: $output")
+    }
+
+    @Test
+    fun `compile string_escaped_dollar_mini matches kotlin escaped dollar semantics`() {
+        val output = compile_and_run("samples/string_escaped_dollar.mini");
+        assertTrue(output.trim() == "$", "Expected Kotlin semantics output '$', but got: $output")
+    }
+
+    @Test
+    fun `compile string_escaped_newline_mini matches kotlin escaped newline semantics`() {
+        val output = compile_and_run("samples/string_escaped_newline.mini");
+        assertTrue(output.contains("a\nb"), "Expected output to contain two-line text 'a\\nb' as an escaped newline, but got: $output")
+        assertTrue(!output.contains("a\\nb"), "Expected output to not contain literal backslash-n sequence, but got: $output")
+    }
+
+    @Test
+    fun `compile recursive_param_name_shadow_mini matches kotlin recursion semantics`() {
+        val output = compile_and_run("samples/recursive_param_name_shadow.mini");
+        assertTrue(output.trim() == "120", "Expected Kotlin semantics output '120', but got: $output")
+    }
+
+    @Test
+    fun `differential cps compiler matches kotlinc on curated valid samples`() {
+        val samples = Files.list(Paths.get("samples")).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) && it.fileName.toString().endsWith(".mini") }
+                .map { it.toString().replace('\\', '/') }
+                .sorted()
+                .toList()
+        }
+
+        assertTrue(samples.isNotEmpty(), "Expected at least one .mini sample in samples/")
+
+        for (sample in samples) {
+            val cpsOut = normalizeOutput(compile_and_run(sample))
+            val kotlinOut = normalizeOutput(compile_and_run_kotlinc(sample))
+            assertTrue(
+                cpsOut == kotlinOut,
+                "Output mismatch for $sample\nExpected(kotlinc): '$kotlinOut'\nActual(CPS): '$cpsOut'",
+            )
+        }
+        println("Tested ${samples.size} samples.");
+    }
+
+    @Test
+    fun `compile shadowing_after_assignment_mini matches kotlin scope semantics`() {
+        val output = compile_and_run("samples/shadowing_after_assignment.mini");
+        assertInOrder(output, "3", "2")
+    }
+
+    @Test
+    fun `compile not_precedence_and_mini matches kotlin operator precedence`() {
+        val output = compile_and_run("samples/not_precedence_and.mini");
+        assertTrue(output.trim() == "0", "Expected Kotlin semantics output '0', but got: $output")
     }
 
 }

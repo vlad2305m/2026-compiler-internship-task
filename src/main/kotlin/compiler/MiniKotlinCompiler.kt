@@ -8,6 +8,7 @@ import java.io.File
 
 //TODO
 // Add tests
+// Fix "/**/"
 // while via trampolining (is this even allowed in CPS?)
 // Optimize code:
 //  use Java expressions where no function call needed
@@ -18,10 +19,12 @@ import java.io.File
 // (see example3, replace n2 -> n in condition)
 
 /*
- * As per .g4, functions with no arguments are not allowed
+ * As per MiniKotlin.g4, functions with no arguments are not allowed.
+ * println is reserved and may not be used to define functions or variables.
  * Every block is a Thenable.
  * All variables are boxed (for mutability).
- * This compiler is more permissive than Kotlin in what it allows to run, but all valid Kotlin code runs correctly.
+ * This compiler is more permissive than Kotlin in what it allows to run and doesn't output meaningful errors,
+ * so you should use the regular Kotlin for debugging your code, but all valid Kotlin code runs correctly.
  */
 class MiniKotlinCompiler : MiniKotlinBaseVisitor<String>() {
 
@@ -45,8 +48,8 @@ public class $$className {
     public static void while$(Thenable$<Boolean> expr, Thenable$<Void> loop, Continuation<Void> c) {
         then$(expr, (cond) -> {if (cond) loop.accept((v) -> while$(expr, loop, c)); else c.accept(null);});
     }
-    public static void println(Void a, Continuation<Void> c) { Prelude.println("kotlin.Unit", c); }
-    public static void println(Object a, Continuation<Void> c) { Prelude.println(a, c); }
+    public static void k$println(Void a, Continuation<Void> c) { Prelude.println("kotlin.Unit", c); }
+    public static void k$println(Object a, Continuation<Void> c) { Prelude.println(a, c); }
     
     public static void mul$(int a, int b, Continuation<Integer> c) { c.accept(a*b); }
     public static void div$(int a, int b, Continuation<Integer> c) { c.accept(a/b); }
@@ -84,8 +87,8 @@ public class $$className {
 }
         """.trimIndent();
         File("build/out.java").writeText(prog);
-        prog = prog.replace("/\\*[a-zA-z ]*\\*/".toRegex(), "");
-        File("build/MiniProgram.java").writeText(prog);
+        val prog2 = prog.replace("/\\*[a-zA-z ]*\\*/".toRegex(), "");
+        File("build/MiniProgram.java").writeText(prog2);
         return prog;
     }
 
@@ -134,13 +137,14 @@ public class $$className {
                     val ptype : String = param.type().accept(this);
                     // IDENTIFIER COLON type
                     plist_text += $$"$$ptype p$$$pi, ";
-                    boxes += $$"Box$<$$ptype> $$pname = new Box$(p$$$pi); ";
+                    boxes += $$"Box$<$$ptype> k$$$pname = new Box$(p$$$pi); ";
                 }
             }
             var block : String = ctx.block().accept(this);
             block = $$"{\n    $${boxes}then$($$block, c$);}";
-            if (name == "main") return "\n/*b FD*/"+$$"public static void main(String[] args$)"+block+"/*e FD*/";
-            return "\n/*b FD*/"+$$"public static void $$name($${plist_text}Continuation<$$type> c$) "+block+"/*e FD*/\n";
+            if (name == "main" && type.contains("Void") && ctx.parameterList() == null)
+                return "\n/*b FD*/"+$$"public static void main(String[] args$)"+block+"/*e FD*/";
+            return "\n/*b FD*/"+$$"public static void k$$$name($${plist_text}Continuation<$$type> c$) "+block+"/*e FD*/\n";
         }
 
         fun parseExprToThenable(ctx: ExpressionContext): String {
@@ -170,7 +174,7 @@ public class $$className {
             }
             val vi = vn++;
             hell_rings++;
-            return "/*b FC*/"+$$"$$ans $$name($$plist(v$$$vi) -> {"+"/*e FC*/";
+            return "/*b FC*/"+$$"$$ans k$$$name($$plist(v$$$vi) -> {"+"/*e FC*/";
         }
 
         override fun visitType(ctx: TypeContext): String {
@@ -226,14 +230,14 @@ public class $$className {
             val expr : String = parseExprToThenable(ctx.expression());
             val pi = pn++;
             hell_rings++;
-            return "/*b VD*/"+$$"then$($$expr, ($$type p$$$pi) -> { \nBox$<$$type> $$name = new Box$(p$$$pi);"+"/*e VD*/\n";
+            return "/*b VD*/"+$$"then$($$expr, ($$type p$$$pi) -> { \nBox$<$$type> k$$$name = new Box$(p$$$pi);"+"/*e VD*/\n";
         }
         override fun visitVariableAssignment(ctx: VariableAssignmentContext): String {
             // IDENTIFIER ASSIGN expression
             val name : String = ctx.IDENTIFIER().text;
             val expr : String = ctx.expression().accept(this);
             val v1 = vn-1;
-            return "/*b VA*/"+$$"$$expr \n$$name.v = v$$$v1;"+"/*e VA*/\n";
+            return "/*b VA*/"+$$"$$expr \nk$$$name.v = v$$$v1;"+"/*e VA*/\n";
         }
 
         override fun visitBlock(ctx: BlockContext): String {
@@ -252,7 +256,7 @@ public class $$className {
             hell_rings = outer_rings;
             val c_class = cn++;
             val c_func = cn++;
-            // Use inner class for variable shadowing
+            // Use inner class for variable shadowing (allowed in Kotlin)
             return "\n/*b Block*/"+$$"(c$$$ci) -> {" +
                      $$"class c$$$c_class{" +
                       $$"<T> void m$$$c_func(Continuation<T> c$$$ci2)" +
@@ -385,7 +389,9 @@ public class $$className {
         override fun visitStringLiteral(ctx: StringLiteralContext): String {
             val vi = vn++;
             hell_rings++;
-            return "/*b String*/"+$$"lit$($${ctx.STRING_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e String*/"; // TODO
+            var string = ctx.STRING_LITERAL().symbol.text;
+            string = string.replace("\\$", "$");
+            return "/*b String*/"+$$"lit$($$string, (v$$$vi) -> {"+"/*e String*/"; // TODO
         }
         override fun visitBoolLiteral(ctx: BoolLiteralContext): String {
             val vi = vn++;
@@ -395,7 +401,7 @@ public class $$className {
         override fun visitIdentifierExpr(ctx: IdentifierExprContext): String {
             val vi = vn++;
             hell_rings++;
-            return "/*b IdentifierExpr*/"+$$"lit$($${ctx.IDENTIFIER().symbol.text}.v, (v$$$vi) -> {"+"/*e IdentifierExpr*/";
+            return "/*b IdentifierExpr*/"+$$"lit$(k$$${ctx.IDENTIFIER().symbol.text}.v, (v$$$vi) -> {"+"/*e IdentifierExpr*/";
         }
 
     }

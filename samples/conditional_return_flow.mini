@@ -1,0 +1,12 @@
+fun f(n: Int): Int {
+    if (n == 1) {
+        return 1
+    }
+    println(9)
+    return 2
+}
+
+fun main(): Unit {
+    println(f(1))
+    println(f(2))
+}

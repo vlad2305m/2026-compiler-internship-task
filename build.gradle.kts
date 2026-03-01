@@ -20,6 +20,7 @@ dependencies {
     implementation("org.antlr:antlr4-runtime:4.13.1")
     implementation(project(":stdlib"))
     testImplementation(kotlin("test"))
+    testImplementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.3.0")
 }
 
 kotlin {

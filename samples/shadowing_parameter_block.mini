@@ -1,0 +1,11 @@
+fun f(n: Int): Int {
+    if (true) {
+        var n: Int = 2
+        println(n)
+    }
+    return n
+}
+
+fun main(): Unit {
+    println(f(1))
+}

@@ -1,0 +1,4 @@
+fun main(): Unit {
+    var assert: Int = 1
+    println(assert)
+}

@@ -1,0 +1,15 @@
+fun findOrDefault(target: Int): Int {
+    var i: Int = 0
+    while (i < 5) {
+        if (i == target) {
+            return i
+        }
+        i = i + 1
+    }
+    return 99
+}
+
+fun main(): Unit {
+    println(findOrDefault(3))
+    println(findOrDefault(9))
+}

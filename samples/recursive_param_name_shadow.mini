@@ -1,0 +1,10 @@
+fun fact(fact: Int): Int {
+    if (fact <= 1) {
+        return 1
+    }
+    return fact * fact(fact - 1)
+}
+
+fun main(): Unit {
+    println(fact(5))
+}
