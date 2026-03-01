@@ -1,0 +1,15 @@
+fun a(n: Int): String {
+    var b: String = ""
+    if (n==1) {
+        b = b + n
+        return b
+    } else {
+        b = b + "a"
+        return b
+    }
+    return "!!!"
+}
+
+fun main(): Unit {
+    println(a(1)+a(0))
+}

@@ -1,0 +1,33 @@
+fun isPrime(n: Int): Boolean {
+    if (n <= 1) { return false }
+    if (n <= 3) { return true }
+    if (n % 2 == 0) { return false }
+
+    var i: Int = 3
+    while (i * i <= n) {
+        if (n % i == 0) { return false }
+        i = i + 2
+    }
+
+    return true
+}
+
+fun nextPrime(n: Int): Int {
+    var candidate: Int = n + 1
+
+    if (candidate <= 2) { return 2 }
+
+    if (candidate % 2 == 0) {
+        candidate = candidate + 1
+    }
+
+    while (!isPrime(candidate)) {
+        candidate = candidate + 2
+    }
+
+    return candidate
+}
+
+fun main(): Unit {
+    println(nextPrime(50000))
+}

@@ -57,8 +57,8 @@ class MiniKotlinCompilerTest {
         val stdlibPath = resolveStdlibPath()
         val (compilationResult, executionResult) = javaCompiler.compileAndExecute(javaFile, stdlibPath)
 
-        assertIs<CompilationResult.Success>(compilationResult)
-        assertIs<ExecutionResult.Success>(executionResult)
+        assertIs<CompilationResult.Success>(compilationResult, compilationResult.toString())
+        assertIs<ExecutionResult.Success>(executionResult, executionResult.toString())
 
         val output = executionResult.stdout
         return output
@@ -138,6 +138,32 @@ class MiniKotlinCompilerTest {
     fun `compile string_add_mini outputs string`() {
         val output = compile_and_run("samples/string_add.mini");
         assertContains(output, "kotlin.Unit 1 true ab kotlin.Unit 1 true ab");
+    }
+
+    @Test
+    fun `compile nest_mini outputs numbers`() {
+        val output = compile_and_run("samples/nest.mini");
+        assertContains(output, "9 6 9 11 5 9 8 9 5 9 25 37 8 3 16 10 64 9 64 15 81 15 144 15 16 100 37");
+    }
+
+    @Test
+    fun `compile integer_overflow_mini outputs negative`() {
+        val output = compile_and_run("samples/integer_overflow.mini");
+        assertContains(output, "-1795204288");
+    }
+
+    @Test
+    fun `compile unreachable_mini outputs 1a`() {
+        val output = compile_and_run("samples/unreachable.mini");
+        assertContains(output, "1a");
+        assertTrue(!output.contains("!"), "Expected output to not contain !, but got: $output")
+    }
+
+    @Test
+    fun `compile next_prime_mini outputs prime in reasonable time`() {
+        val output = compile_and_run("samples/next_prime.mini");
+        assertContains(output, "50021");
+        // Stack overflow for higher
     }
 
 }

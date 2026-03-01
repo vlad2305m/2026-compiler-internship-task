@@ -1,0 +1,14 @@
+fun main(): Unit {
+    var n: Int = 5000000
+    n = n * n + n
+    n = n * n + n
+    n = n * n + n
+    n = n * n + n
+    n = n * n + n
+    n = n * n + n
+    n = n * n + n
+    n = n * n + n
+    n = n * n + n
+
+    println(n)
+}

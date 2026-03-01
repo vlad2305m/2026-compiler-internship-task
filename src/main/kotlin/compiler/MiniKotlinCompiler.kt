@@ -8,7 +8,6 @@ import java.io.File
 
 //TODO
 // Add tests
-// Tests nested function calls
 // Optimize code:
 //  use Java expressions where no function call needed
 //  inline literals

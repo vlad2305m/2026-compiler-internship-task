@@ -1,0 +1,88 @@
+fun unit(n: Int): Unit { return }
+
+fun s(n: Int): Int { return n + 1 }
+
+fun d(n: Int): Int { return n * n }
+
+fun add(a: Int, b: Int): Int { return a + b }
+
+fun main(): Unit {
+    var ans: String = ""
+
+    ans = ans + d(s(add(s(0), d(s(0))))) + " "
+
+    ans = ans + s(5) + " "
+    ans = ans + d(3) + " "
+    ans = ans + add(4, 7) + " "
+
+    ans = ans + s(d(2)) + " "
+    ans = ans + d(s(2)) + " "
+    ans = ans + add(d(2), s(3)) + " "
+
+    ans = ans + d(add(1, 2)) + " "
+    ans = ans + s(add(d(1), s(2))) + " "
+
+    ans = ans + add(
+        d(s(1)),
+        s(d(2))
+    ) + " "
+
+    ans = ans + d(
+        add(
+            s(1),
+            add(2, s(0))
+        )
+    ) + " "
+
+    ans = ans + s(
+        d(
+            add(
+                s(1),
+                d(2)
+            )
+        )
+    ) + " "
+
+    ans = ans + add(
+        s(add(1, 2)),
+        d(add(1, 1))
+    ) + " "
+
+    ans = ans + s(s(s(0))) + " "
+    ans = ans + d(d(2)) + " "
+
+    ans = ans + add(
+        add(1, 2),
+        add(3, 4)
+    ) + " "
+
+    ans = ans + d(
+        s(
+            add(
+                d(1),
+                add(2, s(3))
+            )
+        )
+    ) + " "
+
+    ans = ans + s(
+        add(
+            d(s(1)),
+            d(add(1, 1))
+        )
+    ) + " "
+
+    // ---- Mixed literal + operator stress ----
+
+    ans = ans + d(s(1) * 4) + " "
+    ans = ans + s(2 + 3 * 4) + " "
+    ans = ans + d((1 + 2) * 3) + " "
+    ans = ans + add(1 + 2, 3 * 4) + " "
+    ans = ans + d(add(1, 2) * s(3)) + " "
+    ans = ans + s(d(2) + 5 * 2) + " "
+    ans = ans + add(d(2) * 2, s(3) + 4) + " "
+    ans = ans + d(s(add(1, 2)) + 3 * 2) + " "
+    ans = ans + s(d(add(1, 2) * 2)) + " "
+
+    println(ans)
+}
