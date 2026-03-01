@@ -1,0 +1,12 @@
+fun main(): Unit {
+    var ans: Int = 0
+    var a: Int = 0 - 7
+    var b: Int = 0 - 3
+
+    if (a / b == 2) { ans = ans + 1 }
+    if (a % b == 0 - 1) { ans = ans + 10 }
+    if ((0 - 7) % 3 == 0 - 1) { ans = ans + 100 }
+    if (7 % (0 - 3) == 1) { ans = ans + 1000 }
+
+    println(ans)
+}

@@ -1,0 +1,7 @@
+fun main(): Unit {
+    var ans: Int = 5
+    while (false) {
+        ans = ans + 1000
+    }
+    println(ans)
+}

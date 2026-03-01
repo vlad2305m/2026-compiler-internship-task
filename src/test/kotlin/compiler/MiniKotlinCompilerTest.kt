@@ -68,6 +68,15 @@ class MiniKotlinCompilerTest {
         assertTrue(msg.contains(a), "Expected output to contain $a, but got: $msg")
     }
 
+    fun assertInOrder(msg: String, vararg tokens: String): Unit {
+        var searchFrom = 0
+        for (token in tokens) {
+            val idx = msg.indexOf(token, searchFrom)
+            assertTrue(idx >= 0, "Expected output to contain token '$token' after index $searchFrom, but got: $msg")
+            searchFrom = idx + token.length
+        }
+    }
+
     @Test
     fun `compile example_mini outputs 120 and 15`() {
         val output = compile_and_run("samples/example.mini");
@@ -164,6 +173,34 @@ class MiniKotlinCompilerTest {
         val output = compile_and_run("samples/next_prime.mini");
         assertContains(output, "50021");
         // Stack overflow for higher
+    }
+
+    @Test
+    fun `compile while_no_iteration_mini keeps initial value`() {
+        val output = compile_and_run("samples/while_no_iteration.mini");
+        assertContains(output, "5");
+    }
+
+    @Test
+    fun `compile arg_eval_order_mini evaluates left to right`() {
+        val output = compile_and_run("samples/arg_eval_order.mini");
+        assertInOrder(output, "A", "B", "C", "6");
+    }
+
+    @Test
+    fun `compile negative_div_mod_mini matches kotlin int semantics`() {
+        val output = compile_and_run("samples/negative_div_mod.mini");
+        assertContains(output, "1111");
+    }
+
+    @Test
+    fun `compile shortcircuit_eval_paths_mini evaluates only required sides`() {
+        val output = compile_and_run("samples/shortcircuit_eval_paths.mini");
+        assertContains(output, "101");
+        assertContains(output, "202");
+        assertContains(output, "1011");
+        assertTrue(!output.contains("303"), "Expected output to not contain 303, but got: $output")
+        assertTrue(!output.contains("404"), "Expected output to not contain 404, but got: $output")
     }
 
 }

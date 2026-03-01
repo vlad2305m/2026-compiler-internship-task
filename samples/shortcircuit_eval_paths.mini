@@ -1,0 +1,15 @@
+fun sideTrue(tag: Int): Boolean {
+    println(tag)
+    return true
+}
+
+fun main(): Unit {
+    var ans: Int = 0
+
+    if (false || sideTrue(101)) { ans = ans + 1 }
+    if (true && sideTrue(202)) { ans = ans + 10 }
+    if (true || sideTrue(303)) { ans = ans + 1000 }
+    if (false && sideTrue(404)) { ans = ans + 10000 }
+
+    println(ans)
+}

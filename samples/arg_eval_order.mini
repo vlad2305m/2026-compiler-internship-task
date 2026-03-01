@@ -1,0 +1,22 @@
+fun m1(n: Int): Int {
+    println("A")
+    return 1
+}
+
+fun m2(n: Int): Int {
+    println("B")
+    return 2
+}
+
+fun m3(n: Int): Int {
+    println("C")
+    return 3
+}
+
+fun add3(a: Int, b: Int, c: Int): Int {
+    return a + b + c
+}
+
+fun main(): Unit {
+    println(add3(m1(1), m2(1), m3(1)))
+}
