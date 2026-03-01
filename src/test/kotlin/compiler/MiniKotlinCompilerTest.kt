@@ -94,4 +94,11 @@ class MiniKotlinCompilerTest {
         assertContains(output, "120");
         assertContains(output, "15");
     }
+
+    @Test
+    fun `compile example_mini3 outputs 120 and 15`() {
+        val output = compile_and_run("samples/example3.mini");
+        assertContains(output, "120");
+        assertContains(output, "15");
+    }
 }

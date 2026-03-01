@@ -7,8 +7,6 @@ import org.antlr.v4.runtime.tree.TerminalNode
 import java.io.File
 
 //TODO
-// Box everything
-// Transpile to Java
 // Translate everything to CPS
 // Add tests
 // String comparison?
@@ -36,6 +34,9 @@ public class $$className {
     public static <T> void lit$(T val, Continuation<T> c) { c.accept(val); } // packs expression into a variable
     public static void if$(Thenable$<Boolean> expr, Thenable$<Void> then, Thenable$<Void> else_, Continuation<Void> c) {
         then$(expr, (cond) -> {if (cond) then.accept(c); else else_.accept(c);});
+    }
+    public static void while$(Thenable$<Boolean> expr, Thenable$<Void> loop, Continuation<Void> c) {
+        then$(expr, (cond) -> {if (cond) loop.accept((v) -> while$(expr, loop, c)); else c.accept(null);});
     }
     public static void println(Object a, Continuation<Void> c) { Prelude.println(a, c); } // TODO just import
     
@@ -170,6 +171,7 @@ public class $$className {
             if (ctx.expression() != null) ans +="\n";
             return ans; // Special treatment in overrides
         }
+
         override fun visitIfStatement(ctx: IfStatementContext): String {
             // IF LPAREN expression RPAREN block (ELSE block)?
             val condition : String = parseExprToThenable(ctx.expression());
@@ -185,6 +187,16 @@ public class $$className {
             hell_rings++;
             val statement : String = $$"if$($$condition, $$then, $$else_, (c$$${cn++}) -> {";
             return "/*b If*/"+statement+"/*e If*/";
+        }
+        override fun visitWhileStatement(ctx: WhileStatementContext): String {
+            // WHILE LPAREN expression RPAREN block
+            val condition : String = parseExprToThenable(ctx.expression());
+            val loop_ci = cn++;
+            val loop_b : String = ctx.block().accept(this);
+            val loop : String = $$"(c$$$loop_ci) -> $$loop_b";
+            hell_rings++;
+            val statement : String = $$"while$($$condition, $$loop, (c$$${cn++}) -> {";
+            return "/*b While*/"+statement+"/*e While*/";
         }
 
         override fun visitVariableDeclaration(ctx: VariableDeclarationContext): String {
@@ -236,8 +248,6 @@ public class $$className {
 
         override fun visitProgram(ctx: ProgramContext): String { return "/*b Program*/"+visitChildren(ctx)+"/*e Program*/\n"; }
         override fun visitParameterList(ctx: ParameterListContext): String { return "/*b ParameterList*/"+visitChildren(ctx)+"/*e ParameterList*/"; }
-        // TODO
-        override fun visitWhileStatement(ctx: WhileStatementContext): String { return "/*b WhileStatement*/"+visitChildren(ctx)+"/*e WhileStatement*/"; }
 
 
         // TODO DRY the code
