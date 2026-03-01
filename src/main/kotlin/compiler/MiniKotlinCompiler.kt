@@ -45,7 +45,8 @@ public class $$className {
     public static void while$(Thenable$<Boolean> expr, Thenable$<Void> loop, Continuation<Void> c) {
         then$(expr, (cond) -> {if (cond) loop.accept((v) -> while$(expr, loop, c)); else c.accept(null);});
     }
-    public static void println(Object a, Continuation<Void> c) { Prelude.println(a, c); } // TODO just import
+    public static void println(Void a, Continuation<Void> c) { Prelude.println("kotlin.Unit", c); }
+    public static void println(Object a, Continuation<Void> c) { Prelude.println(a, c); }
     
     public static void mul$(int a, int b, Continuation<Integer> c) { c.accept(a*b); }
     public static void div$(int a, int b, Continuation<Integer> c) { c.accept(a/b); }
@@ -136,9 +137,8 @@ public class $$className {
                     boxes += $$"Box$<$$ptype> $$pname = new Box$(p$$$pi); ";
                 }
             }
-            val ci = cn++; // This is required to allow functions ending without a return statement
             var block : String = ctx.block().accept(this);
-            block = $$"{\n    $${boxes}then$((c$$$ci) -> $$block, c$);}";
+            block = $$"{\n    $${boxes}then$($$block, c$);}";
             if (name == "main") return "\n/*b FD*/"+$$"public static void main(String[] args$)"+block+"/*e FD*/";
             return "\n/*b FD*/"+$$"public static void $$name($${plist_text}Continuation<$$type> c$) "+block+"/*e FD*/\n";
         }
@@ -200,14 +200,10 @@ public class $$className {
         override fun visitIfStatement(ctx: IfStatementContext): String {
             // IF LPAREN expression RPAREN block (ELSE block)?
             val condition : String = parseExprToThenable(ctx.expression());
-            val then_ci = cn++;
-            val then_b : String = ctx.block(0).accept(this);
-            val then : String = $$"(c$$$then_ci) -> $$then_b";
+            val then : String = ctx.block(0).accept(this);
             var else_ : String = "passthrough$";
             if (ctx.ELSE() != null) {
-                val else_ci = cn++;
-                val else_b: String = ctx.block(1).accept(this);
-                else_ = $$"(c$$$else_ci) -> $$else_b";
+                else_ = ctx.block(1).accept(this);
             }
             hell_rings++;
             val statement : String = $$"if$($$condition, $$then, $$else_, (c$$${cn++}) -> {";
@@ -216,9 +212,7 @@ public class $$className {
         override fun visitWhileStatement(ctx: WhileStatementContext): String {
             // WHILE LPAREN expression RPAREN block
             val condition : String = parseExprToThenable(ctx.expression());
-            val loop_ci = cn++;
-            val loop_b : String = ctx.block().accept(this);
-            val loop : String = $$"(c$$$loop_ci) -> $$loop_b";
+            val loop : String = ctx.block().accept(this);
             hell_rings++;
             val statement : String = $$"while$($$condition, $$loop, (c$$${cn++}) -> {";
             return "/*b While*/"+statement+"/*e While*/";
@@ -247,16 +241,23 @@ public class $$className {
             val n_statements = ctx.childCount - 2;
             val outer_rings = hell_rings;
             hell_rings = 0;
-            val has_return = (ctx.getChild(n_statements) as StatementContext).returnStatement() != null;
-            val ci_block = cn-1; // callback of continuation after this block is the last used callback.
+            val ci = cn++;
+            val ci2 = cn++;
             var then_chain : String = "";
             for (i in 1..n_statements) then_chain += ctx.getChild(i).accept(this);
-            if (!has_return) then_chain += $$"c$$$ci_block.accept(null)";
+            then_chain += $$"c$$$ci2.accept(null)";
             then_chain += ";})".repeat(hell_rings);
             then_chain += ";";
             then_chain = then_chain.prependIndent("  ");
             hell_rings = outer_rings;
-            return "\n/*b Block*/"+"{\n$then_chain\n}"+"/*e Block*/";
+            val c_class = cn++;
+            val c_func = cn++;
+            // Use inner class for variable shadowing
+            return "\n/*b Block*/"+$$"(c$$$ci) -> {" +
+                     $$"class c$$$c_class{" +
+                      $$"<T> void m$$$c_func(Continuation<T> c$$$ci2)" +
+                       $$"{\n$$then_chain\n}" +
+                    $$"}new c$$$c_class().m$$$c_func(c$$$ci);}"+"/*e Block*/";
         }
         override fun visitReturnStatement(ctx: ReturnStatementContext): String {
             // RETURN expression?

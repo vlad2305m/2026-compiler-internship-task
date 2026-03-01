@@ -222,4 +222,22 @@ class MiniKotlinCompilerTest {
         assertTrue(!output.contains("999"), "Expected output to not contain 999, but got: $output")
     }
 
+    @Test
+    fun `compile empty_if_block_mini matches kotlin block semantics`() {
+        val output = compile_and_run("samples/empty_if_block.mini");
+        assertTrue(output.trim() == "42", "Expected Kotlin semantics output '42', but got: $output")
+    }
+
+    @Test
+    fun `compile print_unit_value_mini matches kotlin unit string form`() {
+        val output = compile_and_run("samples/print_unit_value.mini");
+        assertTrue(output.trim() == "kotlin.Unit", "Expected Kotlin semantics output 'kotlin.Unit', but got: $output")
+    }
+
+    @Test
+    fun `compile shadowing_nested_block_mini matches kotlin shadowing behavior`() {
+        val output = compile_and_run("samples/shadowing_nested_block.mini");
+        assertInOrder(output, "2", "1")
+    }
+
 }
