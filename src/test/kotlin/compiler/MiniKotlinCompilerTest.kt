@@ -581,4 +581,10 @@ class MiniKotlinCompilerTest {
         assertInOrder(output, "89", "13", "10")
     }
 
+    @Test
+    fun `compile zero_arg_call_mini matches kotlin`() {
+        val output = compile_and_run("samples/functions/zero_arg_call.mini")
+        assertContains(output, "42")
+    }
+
 }
