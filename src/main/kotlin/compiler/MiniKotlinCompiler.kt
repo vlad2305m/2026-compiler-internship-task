@@ -97,6 +97,8 @@ public class $$className {
         private var pn : Int = 1;
         private var hell_rings = 0;
 
+        private var expr_value : String = ""; // TODO put this into the visitor type so that it is returned explicitly
+
 
         override fun aggregateResult(aggregate: String?, nextResult: String): String {
             assert(false); // This should be handled explicitly.
@@ -150,11 +152,11 @@ public class $$className {
             val outer_rings = hell_rings;
             hell_rings = 0;
             val expr = ctx.accept(this);
-            val vi = vn-1;
+            val vi = expr_value;
             val closing : String = ";})".repeat(hell_rings);
             hell_rings = outer_rings;
             val ci = cn++;
-            return $$"(c$$$ci) -> $$expr c$$$ci.accept(v$$$vi)$$closing";
+            return $$"(c$$$ci) -> $$expr c$$$ci.accept($$vi)$$closing";
         }
 
         override fun visitFunctionCallExpr(ctx: FunctionCallExprContext): String {
@@ -167,11 +169,12 @@ public class $$className {
             var ans : String = "";
             for (i in 0..<nargs step 2 ) {
                 ans += args.getChild(i).accept(this);
-                val v_exp = vn-1;
-                plist += $$"v$$${v_exp}, ";
+                val v_exp = expr_value;
+                plist += $$"$$v_exp, ";
             }
             val vi = vn++;
             hell_rings++;
+            expr_value = $$"v$$$vi";
             return "/*b FC*/"+$$"$$ans k$$$name($$plist(v$$$vi) -> {"+"/*e FC*/";
         }
 
@@ -234,8 +237,8 @@ public class $$className {
             // IDENTIFIER ASSIGN expression
             val name : String = ctx.IDENTIFIER().text;
             val expr : String = ctx.expression().accept(this);
-            val v1 = vn-1;
-            return "/*b VA*/"+$$"$$expr \nk$$$name.v = v$$$v1;"+"/*e VA*/\n";
+            val v1 = expr_value;
+            return "/*b VA*/"+$$"$$expr \nk$$$name.v = $$v1;"+"/*e VA*/\n";
         }
 
         override fun visitBlock(ctx: BlockContext): String {
@@ -271,22 +274,22 @@ public class $$className {
         }
 
         override fun visitPrimaryExpr(ctx: PrimaryExprContext): String {
-            // TODO fix paren expression
             return "/*b PE*/"+visitChildren(ctx)+"/*e PE*/";
         }
 
         override fun visitProgram(ctx: ProgramContext): String { return "/*b Program*/"+visitChildren(ctx)+"/*e Program*/\n"; }
-        override fun visitParameterList(ctx: ParameterListContext): String { return "/*b ParameterList*/"+visitChildren(ctx)+"/*e ParameterList*/"; }
-        override fun visitArgumentList(ctx: ArgumentListContext): String { return "/*b ArgumentList*/"+visitChildren(ctx)+"/*e ArgumentList*/"; }
+        // Never called
+        override fun visitParameterList(ctx: ParameterListContext): String { assert(false); return "/*b ParameterList*/"+visitChildren(ctx)+"/*e ParameterList*/"; }
+        override fun visitArgumentList(ctx: ArgumentListContext): String { assert(false); return "/*b ArgumentList*/"+visitChildren(ctx)+"/*e ArgumentList*/"; }
 
 
         // TODO DRY the code
         override fun visitMulDivExpr(ctx: MulDivExprContext): String {
             // expression (MULT | DIV | MOD) expression
             val expr1 : String = ctx.expression(0).accept(this);
-            val v1 = vn-1;
+            val v1 = expr_value;
             val expr2 : String = ctx.expression(1).accept(this);
-            val v2 = vn-1;
+            val v2 = expr_value;
             val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
                 MiniKotlinLexer.MULT -> "mul$";
                 MiniKotlinLexer.DIV -> "div$";
@@ -295,14 +298,15 @@ public class $$className {
             }
             val vi = vn++;
             hell_rings++;
-            return "/*b MulDivExpr*/"+$$"$$expr1 $$expr2 $$op(v$$$v1, v$$$v2, (v$$$vi) -> {"+"/*e MulDivExpr*/";
+            expr_value = $$"v$$$vi";
+            return "/*b MulDivExpr*/"+$$"$$expr1 $$expr2 $$op($$v1, $$v2, (v$$$vi) -> {"+"/*e MulDivExpr*/";
         }
         override fun visitEqualityExpr(ctx: EqualityExprContext): String {
             // expression (EQ | NEQ) expression
             val expr1 : String = ctx.expression(0).accept(this);
-            val v1 = vn-1;
+            val v1 = expr_value;
             val expr2 : String = ctx.expression(1).accept(this);
-            val v2 = vn-1;
+            val v2 = expr_value;
             val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
                 MiniKotlinLexer.EQ -> "eq$";
                 MiniKotlinLexer.NEQ -> "neq$";
@@ -310,14 +314,15 @@ public class $$className {
             }
             val vi = vn++;
             hell_rings++;
-            return "/*b EqualityExpr*/"+$$"$$expr1 $$expr2 $$op(v$$$v1, v$$$v2, (v$$$vi) -> {"+"/*e EqualityExpr*/";
+            expr_value = $$"v$$$vi";
+            return "/*b EqualityExpr*/"+$$"$$expr1 $$expr2 $$op($$v1, $$v2, (v$$$vi) -> {"+"/*e EqualityExpr*/";
         }
         override fun visitComparisonExpr(ctx: ComparisonExprContext): String {
             // expression (LT | GT | LE | GE) expression
             val expr1 : String = ctx.expression(0).accept(this);
-            val v1 = vn-1;
+            val v1 = expr_value;
             val expr2 : String = ctx.expression(1).accept(this);
-            val v2 = vn-1;
+            val v2 = expr_value;
             val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
                 MiniKotlinLexer.LT -> "lt$";
                 MiniKotlinLexer.GT -> "gt$";
@@ -327,14 +332,15 @@ public class $$className {
             }
             val vi = vn++;
             hell_rings++;
-            return "/*b ComparisonExpr*/"+$$"$$expr1 $$expr2 $$op(v$$$v1, v$$$v2, (v$$$vi) -> {"+"/*e ComparisonExpr*/";
+            expr_value = $$"v$$$vi";
+            return "/*b ComparisonExpr*/"+$$"$$expr1 $$expr2 $$op($$v1, $$v2, (v$$$vi) -> {"+"/*e ComparisonExpr*/";
         }
         override fun visitAddSubExpr(ctx: AddSubExprContext): String {
             // expression (PLUS | MINUS) expression
             val expr1 : String = ctx.expression(0).accept(this);
-            val v1 = vn-1;
+            val v1 = expr_value;
             val expr2 : String = ctx.expression(1).accept(this);
-            val v2 = vn-1;
+            val v2 = expr_value;
             val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
                 MiniKotlinLexer.PLUS -> "add$";
                 MiniKotlinLexer.MINUS -> "sub$";
@@ -342,7 +348,8 @@ public class $$className {
             }
             val vi = vn++;
             hell_rings++;
-            return "/*b AddSubExpr*/"+$$"$$expr1 $$expr2 $$op(v$$$v1, v$$$v2, (v$$$vi) -> {"+"/*e AddSubExpr*/";
+            expr_value = $$"v$$$vi";
+            return "/*b AddSubExpr*/"+$$"$$expr1 $$expr2 $$op($$v1, $$v2, (v$$$vi) -> {"+"/*e AddSubExpr*/";
         }
         override fun visitOrExpr(ctx: OrExprContext): String {
             // expression OR expression
@@ -350,6 +357,7 @@ public class $$className {
             val expr2 : String = parseExprToThenable(ctx.expression(1));
             val vi = vn++;
             hell_rings++;
+            expr_value = $$"v$$$vi";
             return "/*b OrExpr*/"+$$"or$($$expr1, $$expr2, (v$$$vi) -> {"+"/*e OrExpr*/";
         }
         override fun visitAndExpr(ctx: AndExprContext): String {
@@ -358,19 +366,21 @@ public class $$className {
             val expr2 : String = parseExprToThenable(ctx.expression(1));
             val vi = vn++;
             hell_rings++;
+            expr_value = $$"v$$$vi";
             return "/*b AndExpr*/"+$$"and$($$expr1, $$expr2, (v$$$vi) -> {"+"/*e AndExpr*/";
         }
         override fun visitNotExpr(ctx: NotExprContext): String {
             // NOT expression
             val expr : String = ctx.expression().accept(this);
-            val v1 = vn-1;
+            val v1 = expr_value;
             val vi = vn++;
             hell_rings++;
-            return "/*b NotExpr*/"+$$"$$expr not$(v$$$v1, (v$$$vi) -> {"+"/*e NotExpr*/";
+            expr_value = $$"v$$$vi";
+            return "/*b NotExpr*/"+$$"$$expr not$($$v1, (v$$$vi) -> {"+"/*e NotExpr*/";
         }
         override fun visitParenExpr(ctx: ParenExprContext): String {
-            // Everything is RPN-like anyway, so this is an identity
             // LPAREN expression RPAREN
+            expr_value = $$"($$expr_value)";
             return "/*b ParenExpr*/"+ctx.expression().accept(this)+"/*e ParenExpr*/";
         }
 
@@ -382,11 +392,13 @@ public class $$className {
         override fun visitIntLiteral(ctx: IntLiteralContext): String {
             val vi = vn++;
             hell_rings++;
+            expr_value = $$"v$$$vi";
             return "/*b Int*/"+$$"lit$($${ctx.INTEGER_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e Int*/";
         }
         override fun visitStringLiteral(ctx: StringLiteralContext): String {
             val vi = vn++;
             hell_rings++;
+            expr_value = $$"v$$$vi";
             var string = ctx.STRING_LITERAL().symbol.text;
             string = string.replace("\\$", "$");
             return "/*b String*/"+$$"lit$($$string, (v$$$vi) -> {"+"/*e String*/"; // TODO
@@ -394,11 +406,13 @@ public class $$className {
         override fun visitBoolLiteral(ctx: BoolLiteralContext): String {
             val vi = vn++;
             hell_rings++;
+            expr_value = $$"v$$$vi";
             return "/*b Bool*/"+$$"lit$($${ctx.BOOLEAN_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e Bool*/"; // TODO
         }
         override fun visitIdentifierExpr(ctx: IdentifierExprContext): String {
             val vi = vn++;
             hell_rings++;
+            expr_value = $$"v$$$vi";
             return "/*b IdentifierExpr*/"+$$"lit$(k$$${ctx.IDENTIFIER().symbol.text}.v, (v$$$vi) -> {"+"/*e IdentifierExpr*/";
         }
 
