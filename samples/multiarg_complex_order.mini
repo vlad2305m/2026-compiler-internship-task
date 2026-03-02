@@ -1,0 +1,12 @@
+fun f(a: Int, b: Int, c: Int, d: Int): Int {
+    return a * 1000 + b * 100 + c * 10 + d
+}
+
+fun g(x: Int): Int {
+    println(x)
+    return x
+}
+
+fun main(): Unit {
+    println(f(g(1 + 1), g((2 + 1)), g(4 / 2), g(9 % 7)))
+}

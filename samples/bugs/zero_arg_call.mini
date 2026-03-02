@@ -1,0 +1,7 @@
+fun value(): Int {
+    return 42
+}
+
+fun main(): Unit {
+    println(value())
+}

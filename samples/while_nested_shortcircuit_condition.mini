@@ -1,0 +1,12 @@
+fun check(x: Int, limit: Int): Boolean {
+    println(x)
+    return x < limit
+}
+
+fun main(): Unit {
+    var i: Int = 0
+    while (check(i, 2) && check(i + 10, 15)) {
+        i = i + 1
+    }
+    println(i)
+}

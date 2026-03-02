@@ -1,0 +1,6 @@
+fun main(): Unit {
+    println("a" < "b")
+    println("b" > "a")
+    println("aa" <= "aa")
+    println("ab" >= "aa")
+}

@@ -1,0 +1,12 @@
+fun mark(x: Int): Int {
+    println(x)
+    return x
+}
+
+fun sum3(a: Int, b: Int, c: Int): Int {
+    return a + b + c
+}
+
+fun main(): Unit {
+    println(sum3(mark(1), mark(mark(2)), mark(3)))
+}

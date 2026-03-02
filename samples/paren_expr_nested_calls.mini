@@ -1,0 +1,7 @@
+fun id(x: Int): Int {
+    return x
+}
+
+fun main(): Unit {
+    println(id((1 + (2 * (3 + 4)))))
+}

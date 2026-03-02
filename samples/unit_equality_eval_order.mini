@@ -1,0 +1,8 @@
+fun emit(x: Int): Unit {
+    println(x)
+}
+
+fun main(): Unit {
+    println(emit(1) == emit(2))
+    println(emit(3) != emit(4))
+}

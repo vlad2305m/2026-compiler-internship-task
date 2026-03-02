@@ -1,0 +1,10 @@
+fun main(): Unit {
+    var a: String = "ab"
+    var b: String = "a" + "b"
+    var c: String = "a" + "c"
+
+    println(a == b)
+    println(a != b)
+    println(a == c)
+    println(a != c)
+}

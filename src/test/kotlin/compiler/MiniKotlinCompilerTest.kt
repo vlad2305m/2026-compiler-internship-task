@@ -369,6 +369,167 @@ class MiniKotlinCompilerTest {
     }
 
     @Test
+    fun `compile string_equality_semantics_mini matches kotlin value equality for strings`() {
+        val output = compile_and_run("samples/string_equality_semantics.mini")
+        assertInOrder(output, "true", "false", "false", "true")
+    }
+
+    @Test
+    fun `compile int_min_overflow_div_mod_mini matches kotlin int overflow and division semantics`() {
+        val output = compile_and_run("samples/int_min_overflow_div_mod.mini")
+        assertInOrder(output, "-2147483648", "-2147483648", "0")
+    }
+
+    @Test
+    fun `compile nested_shortcircuit_precedence_mini matches kotlin lazy boolean evaluation`() {
+        val output = compile_and_run("samples/nested_shortcircuit_precedence.mini")
+        assertInOrder(output, "0", "2", "0", "9")
+        assertTrue(!output.contains("1"), "Expected short-circuit to skip mark(1), but got: $output")
+    }
+
+    @Test
+    fun `compile nested_call_eval_order_mini preserves nested call argument order`() {
+        val output = compile_and_run("samples/nested_call_eval_order.mini")
+        assertInOrder(output, "1", "2", "2", "3", "6")
+    }
+
+    @Test
+    fun `compile return_without_value_mini matches kotlin Unit return behavior`() {
+        val output = compile_and_run("samples/return_without_value.mini")
+        assertInOrder(output, "1", "2")
+    }
+
+    @Test
+    fun `compile while_condition_recheck_mini evaluates while condition before each iteration`() {
+        val output = compile_and_run("samples/while_condition_recheck.mini")
+        assertInOrder(output, "0", "1", "2", "3", "3")
+    }
+
+    @Test
+    fun `compile equality_precedence_chain_mini matches kotlin precedence with equality and booleans`() {
+        val output = compile_and_run("samples/equality_precedence_chain.mini")
+        assertInOrder(output, "true", "true", "true")
+    }
+
+    @Test
+    fun `compile while_false_shortcircuit_guard_mini avoids evaluating false_and_rhs`() {
+        val output = compile_and_run("samples/while_false_shortcircuit_guard.mini")
+        assertTrue(output.trim() == "7", "Expected only '7' output, but got: $output")
+        assertTrue(!output.contains("999"), "Expected guard RHS to not execute, but got: $output")
+    }
+
+    @Test
+    fun `compile arithmetic_left_associativity_mini matches kotlin left associativity`() {
+        val output = compile_and_run("samples/arithmetic_left_associativity.mini")
+        assertInOrder(output, "3", "2", "2")
+    }
+
+    @Test
+    fun `compile and_or_chain_shortcircuit_mini matches kotlin lazy chain semantics`() {
+        val output = compile_and_run("samples/and_or_chain_shortcircuit.mini")
+        assertInOrder(output, "1", "false", "4", "true")
+        assertTrue(!output.contains("5"), "Expected OR to short-circuit after true lhs, but got: $output")
+        assertTrue(!output.contains("6"), "Expected OR to short-circuit after true lhs, but got: $output")
+    }
+
+    @Test
+    fun `compile not_equality_precedence_mini matches kotlin unary and boolean precedence`() {
+        val output = compile_and_run("samples/not_equality_precedence.mini")
+        assertInOrder(output, "true", "true", "true")
+    }
+
+    @Test
+    fun `compile nested_return_propagation_mini matches kotlin return flow through nested control`() {
+        val output = compile_and_run("samples/nested_return_propagation.mini")
+        assertInOrder(output, "11", "22", "33")
+    }
+
+    @Test
+    fun `compile argument_order_with_shortcircuit_arg_mini preserves call argument evaluation order`() {
+        val output = compile_and_run("samples/argument_order_with_shortcircuit_arg.mini")
+        assertInOrder(output, "1", "0", "2", "3", "1")
+    }
+
+    @Test
+    fun `compile while_nested_shortcircuit_condition_mini matches per_iteration condition semantics`() {
+        val output = compile_and_run("samples/while_nested_shortcircuit_condition.mini")
+        assertInOrder(output, "0", "10", "1", "11", "2", "2")
+        assertTrue(!output.contains("12"), "Expected RHS to be skipped when lhs is false, but got: $output")
+    }
+
+    @Test
+    fun `compile paren_expr_basic_mini matches kotlin parenthesized arithmetic semantics`() {
+        val output = compile_and_run("samples/paren_expr_basic.mini")
+        assertTrue(output.trim() == "21", "Expected Kotlin semantics output '21', but got: $output")
+    }
+
+    @Test
+    fun `compile paren_expr_nested_calls_mini matches kotlin nested parentheses semantics`() {
+        val output = compile_and_run("samples/paren_expr_nested_calls.mini")
+        assertTrue(output.trim() == "15", "Expected Kotlin semantics output '15', but got: $output")
+    }
+
+    @Test
+    fun `compile multiarg_complex_order_mini preserves multiarg evaluation order`() {
+        val output = compile_and_run("samples/multiarg_complex_order.mini")
+        assertInOrder(output, "2", "3", "2", "2", "2322")
+    }
+
+    @Test
+    fun `compile string_escaped_dollar_text_mini matches escaped dollar text semantics`() {
+        val output = compile_and_run("samples/string_escaped_dollar_text.mini")
+        assertTrue(output.trim() == "\$x \$ 1", "Expected Kotlin semantics output '\$x \$ 1', but got: $output")
+    }
+
+    @Test
+    fun `compile comment_empty_block_mini ignores empty block comments`() {
+        val output = compile_and_run("samples/comment_empty_block.mini")
+        assertTrue(output.trim() == "1", "Expected Kotlin semantics output '1', but got: $output")
+    }
+
+    @Test
+    fun `compile comment_inside_expression_mini ignores inline block comments`() {
+        val output = compile_and_run("samples/comment_inside_expression.mini")
+        assertTrue(output.trim() == "3", "Expected Kotlin semantics output '3', but got: $output")
+    }
+
+    @Test
+    fun `compile java_keyword_multiple_identifiers_mini escapes multiple java keywords`() {
+        val output = compile_and_run("samples/java_keyword_multiple_identifiers.mini")
+        assertTrue(output.trim() == "3", "Expected Kotlin semantics output '3', but got: $output")
+    }
+
+    @Test
+    fun `compile unit_equality_eval_order_mini matches kotlin unit equality and order semantics`() {
+        val output = compile_and_run("samples/unit_equality_eval_order.mini")
+        assertInOrder(output, "1", "2", "true", "3", "4", "false")
+    }
+
+    @Test
+    fun `compile string_comparison_ops_mini matches kotlin string comparison semantics`() {
+        val output = compile_and_run("samples/string_comparison_ops.mini")
+        assertInOrder(output, "true", "true", "true", "true")
+    }
+
+    @Test
+    fun `compile binary_operand_eval_order_mini matches kotlin left_to_right operand evaluation`() {
+        val output = compile_and_run("samples/binary_operand_eval_order.mini")
+        assertInOrder(output, "1", "2", "3", "7", "4", "5", "6", "-1")
+    }
+
+    @Test
+    fun `compile equality_with_additive_context_mini preserves evaluation in nested equality`() {
+        val output = compile_and_run("samples/equality_with_additive_context.mini")
+        assertInOrder(output, "1", "1", "2", "3", "true")
+    }
+
+    @Test
+    fun `compile string_escaped_backslash_mini supports escaped backslash`() {
+        val output = compile_and_run("samples/string_escaped_backslash.mini")
+        assertTrue(output.trim() == "a\\b", "Expected Kotlin semantics output 'a\\b', but got: $output")
+    }
+
+    @Test
     fun `differential cps compiler matches kotlinc on curated valid samples`() {
         val samples = Files.list(Paths.get("samples")).use { stream ->
             stream

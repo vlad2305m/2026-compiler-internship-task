@@ -1,0 +1,12 @@
+fun mark(x: Int): Boolean {
+    println(x)
+    return x > 0
+}
+
+fun main(): Unit {
+    if (mark(0) && mark(1) || mark(2) && !mark(0)) {
+        println(9)
+    } else {
+        println(8)
+    }
+}

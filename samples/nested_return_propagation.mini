@@ -1,0 +1,16 @@
+fun f(n: Int): Int {
+    while (n > 0) {
+        if (n > 1) {
+            return 11
+        } else {
+            return 22
+        }
+    }
+    return 33
+}
+
+fun main(): Unit {
+    println(f(2))
+    println(f(1))
+    println(f(0))
+}

@@ -1,0 +1,7 @@
+fun main(): Unit {
+    var i: Int = 0
+    while (i < 20000) {
+        i = i + 1
+    }
+    println(i)
+}

@@ -1,0 +1,16 @@
+fun side(x: Int): Boolean {
+    println(x)
+    return x > 0
+}
+
+fun use(a: Boolean, b: Boolean, c: Boolean): Int {
+    if (a && b && c) {
+        return 1
+    } else {
+        return 0
+    }
+}
+
+fun main(): Unit {
+    println(use(side(1), side(0) || side(2), side(3)))
+}

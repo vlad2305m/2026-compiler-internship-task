@@ -1,0 +1,5 @@
+fun main(): Unit {
+    println(!true == false)
+    println(!(true == false))
+    println(!false && false || true)
+}

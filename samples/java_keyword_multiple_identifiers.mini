@@ -1,0 +1,5 @@
+fun main(): Unit {
+    var switch: Int = 1
+    var default: Int = switch + 2
+    println(default)
+}

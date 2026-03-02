@@ -1,0 +1,12 @@
+fun emit(flag: Boolean): Unit {
+    if (flag) {
+        println(1)
+        return
+    }
+    println(2)
+}
+
+fun main(): Unit {
+    emit(true)
+    emit(false)
+}

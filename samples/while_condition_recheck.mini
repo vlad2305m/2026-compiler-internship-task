@@ -1,0 +1,12 @@
+fun lessThanThree(x: Int): Boolean {
+    println(x)
+    return x < 3
+}
+
+fun main(): Unit {
+    var i: Int = 0
+    while (lessThanThree(i)) {
+        i = i + 1
+    }
+    println(i)
+}

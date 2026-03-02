@@ -1,0 +1,11 @@
+fun failMarker(x: Int): Boolean {
+    println(999)
+    return true
+}
+
+fun main(): Unit {
+    while (false && failMarker(1)) {
+        println(1)
+    }
+    println(7)
+}

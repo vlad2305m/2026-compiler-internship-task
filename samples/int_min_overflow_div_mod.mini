@@ -1,0 +1,6 @@
+fun main(): Unit {
+    var min: Int = 2147483647 + 1
+    println(min)
+    println(min / (0 - 1))
+    println(min % (0 - 1))
+}

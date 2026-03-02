@@ -7,19 +7,17 @@ import org.antlr.v4.runtime.tree.TerminalNode
 import java.io.File
 
 //TODO
-// Add tests
-// Fix "/**/"
-// while via trampolining (is this even allowed in CPS?)
 // Optimize code:
 //  use Java expressions where no function call needed
 //  inline literals
+// while via event loop
 
 // Note to JetBrains team: I accidentally made an infinite loop in a Kotlin scratch file and
 // that broke the whole scratch compiler and hogged my CPU until manual `killall java` intervention.
 // (see example3, replace n2 -> n in condition)
 
 /*
- * As per MiniKotlin.g4, functions with no arguments are not allowed.
+ * As per MiniKotlin.g4, functions with no arguments are not allowed. (They cannot be called.)
  * println is reserved and may not be used to define functions or variables.
  * Every block is a Thenable.
  * All variables are boxed (for mutability).

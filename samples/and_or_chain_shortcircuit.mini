@@ -1,0 +1,9 @@
+fun markBool(tag: Int, value: Boolean): Boolean {
+    println(tag)
+    return value
+}
+
+fun main(): Unit {
+    println(markBool(1, false) && markBool(2, true) && markBool(3, true))
+    println(markBool(4, true) || markBool(5, false) || markBool(6, false))
+}

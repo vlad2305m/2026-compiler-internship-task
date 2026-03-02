@@ -1,0 +1,8 @@
+fun mark(x: Int): Int {
+    println(x)
+    return x
+}
+
+fun main(): Unit {
+    println((mark(1) == mark(1)) == (mark(2) != mark(3)))
+}
