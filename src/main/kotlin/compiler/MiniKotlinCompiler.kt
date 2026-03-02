@@ -9,7 +9,6 @@ import java.io.File
 //TODO
 // Optimize code:
 //  use Java expressions where no function call needed - difficult because this requires type checking
-// while via event loop
 
 // Note to JetBrains team: I accidentally made an infinite loop in a Kotlin scratch file and
 // that broke the whole scratch compiler and hogged my CPU until manual `killall java` intervention.
@@ -41,8 +40,10 @@ public class $$className {
     public static void if$(Thenable$<Boolean> expr, Thenable$<Void> then, Thenable$<Void> else_, Continuation<Void> c) {
         then$(expr, (cond) -> {if (cond) then.accept(c); else else_.accept(c);});
     }
-    public static void while$(Thenable$<Boolean> expr, Thenable$<Void> loop, Continuation<Void> c) {
-        then$(expr, (cond) -> {if (cond) loop.accept((v) -> while$(expr, loop, c)); else c.accept(null);});
+    public void while$(Thenable$<Boolean> expr, Thenable$<Void> loop, Continuation<Void> c) {
+        // While loop body normally shouldn't be async, but detecting whether it contains a function or not is difficult.
+        // This is further complicated by + requiring some type checking to get rid of Continuation where there are no function calls in it.
+        nextEvent$ = (v1) -> then$(expr, (cond) -> {if (cond) loop.accept((v2) -> while$(expr, loop, c)); else c.accept(null);});
     }
     public static void k$println(Void a, Continuation<Void> c) { Prelude.println("kotlin.Unit", c); }
     public static void k$println(Object a, Continuation<Void> c) { Prelude.println(a, c); }
@@ -74,6 +75,23 @@ public class $$className {
         then$(a, (a_val) -> {if (!a_val) b.accept(c); else c.accept(true);});
     }
     public static class Box$<T> { public T v; public Box$(T v) { this.v = v;} }
+    
+    private Continuation<Void> nextEvent$ = null;
+    
+    private void runEventLoop$() {
+        while (nextEvent$ != null) {
+            Continuation<Void> event = nextEvent$;
+            nextEvent$ = null;
+            event.accept(null);
+        }
+    }
+    
+    public static void main(String[] args$) {
+        $$className runner = new $$className();
+        runner.nextEvent$ = (v) -> runner.k$main(plug$);
+        runner.runEventLoop$();
+    }
+    
     
     $$prog
 }
@@ -135,10 +153,8 @@ public class $$className {
                 }
             }
             var block : String = ctx.block().accept(this);
-            block = $$"{\n    $${boxes}then$($$block, c$);}";
-            if (name == "main" && type.contains("Void") && ctx.parameterList() == null)
-                return "\n/*b FD*/"+$$"public static void main(String[] args$)"+block+"/*e FD*/";
-            return "\n/*b FD*/"+$$"public static void k$$$name($${plist_text}Continuation<$$type> c$) "+block+"/*e FD*/\n";
+            block = $$"{\n    $${boxes} nextEvent$ = (v) -> then$($$block, c$);}";
+            return "\n/*b FD*/"+$$"public void k$$$name($${plist_text}Continuation<$$type> c$) "+block+"/*e FD*/\n";
         }
 
         fun parseExprToThenable(ctx: ExpressionContext): String {

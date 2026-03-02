@@ -581,4 +581,9 @@ class MiniKotlinCompilerTest {
         assertInOrder(output, "89", "13", "10")
     }
 
+    @Test
+    fun `compile while_many_iterations_mini runs`() {
+        val output = compile_and_run("samples/control_flow/while_many_iterations.mini")
+        assertContains(output, "20000")
+    }
 }
