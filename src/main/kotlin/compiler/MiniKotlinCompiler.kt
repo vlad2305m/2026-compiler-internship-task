@@ -8,8 +8,7 @@ import java.io.File
 
 //TODO
 // Optimize code:
-//  use Java expressions where no function call needed
-//  inline literals
+//  use Java expressions where no function call needed - difficult because this requires type checking
 // while via event loop
 
 // Note to JetBrains team: I accidentally made an infinite loop in a Kotlin scratch file and
