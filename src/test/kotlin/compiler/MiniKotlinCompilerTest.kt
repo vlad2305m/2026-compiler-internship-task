@@ -143,20 +143,6 @@ class MiniKotlinCompilerTest {
     }
 
     @Test
-    fun `compile java_clean`() {
-        val allEnvs = System.getenv()
-        val javaCompiler = JavaRuntimeCompiler()
-        val stdlibPath = resolveStdlibPath()
-        val (compilationResult, executionResult) = javaCompiler.compileAndExecute(Paths.get("build/MiniProgram.java"), stdlibPath)
-        println(compilationResult.toString())
-
-        if (executionResult is ExecutionResult.Success) {
-            val output = executionResult.stdout
-            println(output);
-        } else println(executionResult.toString())
-    }
-
-    @Test
     fun `compile example_mini2 outputs 120 and 15`() {
         val output = compile_and_run("samples/examples/example2.mini");
         assertContains(output, "120");
@@ -530,13 +516,33 @@ class MiniKotlinCompilerTest {
     }
 
     @Test
+    fun `compile shadowing_after_assignment_mini matches kotlin scope semantics`() {
+        val output = compile_and_run("samples/scope/shadowing_after_assignment.mini");
+        assertInOrder(output, "3", "2")
+    }
+
+    @Test
+    fun `compile not_precedence_and_mini matches kotlin operator precedence`() {
+        val output = compile_and_run("samples/operators/not_precedence_and.mini");
+        assertTrue(output.trim() == "0", "Expected Kotlin semantics output '0', but got: $output")
+    }
+
+    @Test
+    fun `compile advanced_operator_precedence_mini matches kotlin multiplicative and additive precedence`() {
+        val output = compile_and_run("samples/operators/advanced_operator_precedence.mini")
+        assertInOrder(output, "89", "13", "10")
+    }
+
+
+
+    @Test
     fun `differential cps compiler matches kotlinc on curated valid samples`() {
         val samples = Files.walk(Paths.get("samples")).use { stream ->
             stream
                 .filter {
                     Files.isRegularFile(it) &&
-                        it.fileName.toString().endsWith(".mini") &&
-                        !it.toString().replace('\\', '/').contains("samples/bugs/")
+                            it.fileName.toString().endsWith(".mini") &&
+                            !it.toString().replace('\\', '/').contains("samples/bugs/")
                 }
                 .map { it.toString().replace('\\', '/') }
                 .sorted()
@@ -564,21 +570,16 @@ class MiniKotlinCompilerTest {
     }
 
     @Test
-    fun `compile shadowing_after_assignment_mini matches kotlin scope semantics`() {
-        val output = compile_and_run("samples/scope/shadowing_after_assignment.mini");
-        assertInOrder(output, "3", "2")
-    }
+    fun `compile java_clean`() {
+        val javaCompiler = JavaRuntimeCompiler()
+        val stdlibPath = resolveStdlibPath()
+        val (compilationResult, executionResult) = javaCompiler.compileAndExecute(Paths.get("build/MiniProgram.java"), stdlibPath)
+        println(compilationResult.toString())
 
-    @Test
-    fun `compile not_precedence_and_mini matches kotlin operator precedence`() {
-        val output = compile_and_run("samples/operators/not_precedence_and.mini");
-        assertTrue(output.trim() == "0", "Expected Kotlin semantics output '0', but got: $output")
-    }
-
-    @Test
-    fun `compile advanced_operator_precedence_mini matches kotlin multiplicative and additive precedence`() {
-        val output = compile_and_run("samples/operators/advanced_operator_precedence.mini")
-        assertInOrder(output, "89", "13", "10")
+        if (executionResult is ExecutionResult.Success) {
+            val output = executionResult.stdout
+            println(output);
+        } else println(executionResult.toString())
     }
 
 }
