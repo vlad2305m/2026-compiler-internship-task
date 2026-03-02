@@ -154,10 +154,10 @@ public class $$className {
         }
 
         override fun visitFunctionCallExpr(ctx: FunctionCallExprContext): String {
-            // IDENTIFIER LPAREN argumentList RPAREN
-            //var ans : String = "exprs...{ FNAME(v$1, ..., (v$i) -> {"
+            // IDENTIFIER LPAREN argumentList? RPAREN
+            // "exprs...{ FNAME(v$1, ..., (v$i) -> {"
             val args = ctx.argumentList();
-            val nargs : Int = args.childCount; // TODO test multiarg
+            val nargs : Int = args?.childCount ?: 0;
             val name : String = ctx.IDENTIFIER().text;
             var plist : String = "";
             var ans : String = "";
