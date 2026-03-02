@@ -575,4 +575,10 @@ class MiniKotlinCompilerTest {
         assertTrue(output.trim() == "0", "Expected Kotlin semantics output '0', but got: $output")
     }
 
+    @Test
+    fun `compile advanced_operator_precedence_mini matches kotlin multiplicative and additive precedence`() {
+        val output = compile_and_run("samples/operators/advanced_operator_precedence.mini")
+        assertInOrder(output, "89", "13", "10")
+    }
+
 }
