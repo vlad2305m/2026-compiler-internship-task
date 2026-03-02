@@ -39,7 +39,6 @@ public class $$className {
     // Java doesn't allow unreachable statements but Kotlin does.
     public static <T> void return$(Thenable$<T> expr, Continuation<T> c, Continuation<T> after) { expr.accept(c); }
     public static <T> void then$(Thenable$<T> expr, Continuation<T> c) { expr.accept(c); }
-    public static <T> void lit$(T val, Continuation<T> c) { c.accept(val); } // packs expression into a variable
     public static void if$(Thenable$<Boolean> expr, Thenable$<Void> then, Thenable$<Void> else_, Continuation<Void> c) {
         then$(expr, (cond) -> {if (cond) then.accept(c); else else_.accept(c);});
     }
@@ -390,30 +389,22 @@ public class $$className {
             return "/*b*/"+node.text+"/*e*/";
         }
         override fun visitIntLiteral(ctx: IntLiteralContext): String {
-            val vi = vn++;
-            hell_rings++;
-            expr_value = $$"v$$$vi";
-            return "/*b Int*/"+$$"lit$($${ctx.INTEGER_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e Int*/";
+            expr_value = ctx.INTEGER_LITERAL().symbol.text;
+            return "/*Int*/";
         }
         override fun visitStringLiteral(ctx: StringLiteralContext): String {
-            val vi = vn++;
-            hell_rings++;
-            expr_value = $$"v$$$vi";
             var string = ctx.STRING_LITERAL().symbol.text;
             string = string.replace("\\$", "$");
-            return "/*b String*/"+$$"lit$($$string, (v$$$vi) -> {"+"/*e String*/"; // TODO
+            expr_value = string;
+            return "/*String*/";
         }
         override fun visitBoolLiteral(ctx: BoolLiteralContext): String {
-            val vi = vn++;
-            hell_rings++;
-            expr_value = $$"v$$$vi";
-            return "/*b Bool*/"+$$"lit$($${ctx.BOOLEAN_LITERAL().symbol.text}, (v$$$vi) -> {"+"/*e Bool*/"; // TODO
+            expr_value = ctx.BOOLEAN_LITERAL().symbol.text;
+            return "/*Bool*/";
         }
         override fun visitIdentifierExpr(ctx: IdentifierExprContext): String {
-            val vi = vn++;
-            hell_rings++;
-            expr_value = $$"v$$$vi";
-            return "/*b IdentifierExpr*/"+$$"lit$(k$$${ctx.IDENTIFIER().symbol.text}.v, (v$$$vi) -> {"+"/*e IdentifierExpr*/";
+            expr_value = $$"k$$${ctx.IDENTIFIER().symbol.text}.v";
+            return "/*Identifier*/";
         }
 
     }
