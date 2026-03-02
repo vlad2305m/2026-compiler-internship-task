@@ -8,8 +8,7 @@ import java.io.File
 
 //TODO
 // Optimize code:
-//  use Java expressions where no function call needed
-//  inline literals
+//  use Java expressions where no function call needed - difficult because this requires type checking
 // while via event loop
 
 // Note to JetBrains team: I accidentally made an infinite loop in a Kotlin scratch file and
@@ -48,9 +47,6 @@ public class $$className {
     public static void k$println(Void a, Continuation<Void> c) { Prelude.println("kotlin.Unit", c); }
     public static void k$println(Object a, Continuation<Void> c) { Prelude.println(a, c); }
     
-    public static void mul$(int a, int b, Continuation<Integer> c) { c.accept(a*b); }
-    public static void div$(int a, int b, Continuation<Integer> c) { c.accept(a/b); }
-    public static void mod$(int a, int b, Continuation<Integer> c) { c.accept(a%b); }
     public static void add$(int a, int b, Continuation<Integer> c) { c.accept(a+b); }
     public static void sub$(int a, int b, Continuation<Integer> c) { c.accept(a-b); }
     public static void add$(String a, Void b, Continuation<String> c) { c.accept(a+"kotlin.Unit"); }
@@ -71,7 +67,6 @@ public class $$className {
     public static void neq$(Void a, Void b, Continuation<Boolean> c) { c.accept(false); }
     public static void eq$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) == 0); }
     public static void neq$(String a, String b, Continuation<Boolean> c) { c.accept(a.compareTo(b) != 0); }
-    public static void not$(boolean a, Continuation<Boolean> c) { c.accept(!a); }
     public static void and$(Thenable$<Boolean> a, Thenable$<Boolean> b, Continuation<Boolean> c) {
         then$(a, (a_val) -> {if (a_val) b.accept(c); else c.accept(false);});
     }
@@ -289,16 +284,9 @@ public class $$className {
             val v1 = expr_value;
             val expr2 : String = ctx.expression(1).accept(this);
             val v2 = expr_value;
-            val op : String = when ((ctx.getChild(1) as TerminalNode).symbol.type) {
-                MiniKotlinLexer.MULT -> "mul$";
-                MiniKotlinLexer.DIV -> "div$";
-                MiniKotlinLexer.MOD -> "mod$";
-                else -> assert(false).toString();
-            }
-            val vi = vn++;
-            hell_rings++;
-            expr_value = $$"v$$$vi";
-            return "/*b MulDivExpr*/"+$$"$$expr1 $$expr2 $$op($$v1, $$v2, (v$$$vi) -> {"+"/*e MulDivExpr*/";
+            val op : String = (ctx.getChild(1) as TerminalNode).symbol.text;
+            expr_value = $"$v1 $op $v2";
+            return "/*b MulDivExpr*/"+$"$expr1 $expr2 "+"/*e MulDivExpr*/";
         }
         override fun visitEqualityExpr(ctx: EqualityExprContext): String {
             // expression (EQ | NEQ) expression
@@ -371,11 +359,8 @@ public class $$className {
         override fun visitNotExpr(ctx: NotExprContext): String {
             // NOT expression
             val expr : String = ctx.expression().accept(this);
-            val v1 = expr_value;
-            val vi = vn++;
-            hell_rings++;
-            expr_value = $$"v$$$vi";
-            return "/*b NotExpr*/"+$$"$$expr not$($$v1, (v$$$vi) -> {"+"/*e NotExpr*/";
+            expr_value = "!"+expr_value;
+            return "/*b NotExpr*/"+expr+"/*e NotExpr*/";
         }
         override fun visitParenExpr(ctx: ParenExprContext): String {
             // LPAREN expression RPAREN
